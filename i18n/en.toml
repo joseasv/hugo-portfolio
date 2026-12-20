@@ -17,13 +17,13 @@ other = "CV (PDF)"
 other = "Download CV (PDF)"
 
 [modeDaylight]
-other = "Grano de Oro 3D"
+other = "3D Labyrinth"
 
 [modeClassic]
-other = "Classic Wire"
+other = "Classic mode"
 
 [modeToggleAria]
-other = "Switch 3D render mode between daytime low-poly and classic wireframe"
+other = "Switch 3D render mode between 3D labyrinth and classic mode"
 
 [tabMap]
 other = "Map & Controls"
@@ -35,7 +35,7 @@ other = "Chronicle"
 other = "CV / Index"
 
 [automapTitle]
-other = "Automap · Grano de Oro"
+other = "Automap"
 
 [regenMaze]
 other = "New maze"
@@ -128,4 +128,4 @@ other = "Technical Skills"
 other = "Format"
 
 [builtWith]
-other = "Hugo + Three.js · Grano de Oro Low-Poly & Classic Mode"
+other = "Hugo + Three.js · 3D Labyrinth & Classic Mode"

@@ -28,8 +28,8 @@ async function initDungeonApp(app) {
 
   const i18n = {
     openPrompt: app.dataset.i18nOpen || 'Open',
-    modeDay: app.dataset.i18nDay || 'Grano de Oro 3D',
-    modeClassic: app.dataset.i18nClassic || 'Classic Wire',
+    modeDay: app.dataset.i18nDay || '3D Labyrinth',
+    modeClassic: app.dataset.i18nClassic || 'Classic Mode',
     fullPage: app.dataset.i18nFullPage || 'Full page',
     slidesHtml: app.dataset.i18nSlidesHtml || 'Slides (HTML)',
     slidesPdf: app.dataset.i18nSlidesPdf || 'Slides (PDF)',
@@ -51,7 +51,10 @@ async function initDungeonApp(app) {
   }
 
   // Three.js Renderer + Camera + Scene
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   canvasWrap.appendChild(renderer.domElement);
@@ -216,7 +219,7 @@ async function initDungeonApp(app) {
     const curr = maze.grid[player.z]?.[player.x];
     if (curr?.node) return curr;
     const d = DIRS[player.dir];
-    if (curr && (curr.openMask & d.bit)) {
+    if (curr && curr.openMask & d.bit) {
       const front = maze.grid[player.z + d.dz]?.[player.x + d.dx];
       if (front?.node) return front;
     }
@@ -239,43 +242,59 @@ async function initDungeonApp(app) {
 
     const actions = [];
     if (node.pdfUrl) {
-      actions.push(`<a class="btn btn-primary" href="${escapeAttr(node.pdfUrl)}" download>${escapeHtml(i18n.downloadCv)}</a>`);
+      actions.push(
+        `<a class="btn btn-primary" href="${escapeAttr(node.pdfUrl)}" download>${escapeHtml(i18n.downloadCv)}</a>`,
+      );
     }
     if (node.slidesHtml) {
-      actions.push(`<a class="btn btn-primary" href="${escapeAttr(node.slidesHtml)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i18n.slidesHtml)}</a>`);
+      actions.push(
+        `<a class="btn btn-primary" href="${escapeAttr(node.slidesHtml)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i18n.slidesHtml)}</a>`,
+      );
     }
     if (node.slidesPdf) {
-      actions.push(`<a class="btn" href="${escapeAttr(node.slidesPdf)}" download>${escapeHtml(i18n.slidesPdf)}</a>`);
+      actions.push(
+        `<a class="btn" href="${escapeAttr(node.slidesPdf)}" download>${escapeHtml(i18n.slidesPdf)}</a>`,
+      );
     }
     if (node.externalUrl) {
-      actions.push(`<a class="btn btn-primary" href="${escapeAttr(node.externalUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(node.externalLabel || i18n.playGame)}</a>`);
+      actions.push(
+        `<a class="btn btn-primary" href="${escapeAttr(node.externalUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(node.externalLabel || i18n.playGame)}</a>`,
+      );
     }
     if (node.videoUrl) {
-      actions.push(`<a class="btn" href="${escapeAttr(node.videoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i18n.watchVideo)}</a>`);
+      actions.push(
+        `<a class="btn" href="${escapeAttr(node.videoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i18n.watchVideo)}</a>`,
+      );
     }
     if (node.repoUrl) {
-      actions.push(`<a class="btn" href="${escapeAttr(node.repoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i18n.viewRepo)}</a>`);
+      actions.push(
+        `<a class="btn" href="${escapeAttr(node.repoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i18n.viewRepo)}</a>`,
+      );
     }
     if (node.url) {
-      actions.push(`<a class="btn" href="${escapeAttr(node.url)}">${escapeHtml(i18n.fullPage)} →</a>`);
+      actions.push(
+        `<a class="btn" href="${escapeAttr(node.url)}">${escapeHtml(i18n.fullPage)} →</a>`,
+      );
     }
 
-    const stackHtml = Array.isArray(node.stack) && node.stack.length
-      ? `<div class="badge-row">${node.stack.map((s) => `<span class="badge">${escapeHtml(s)}</span>`).join('')}</div>`
-      : '';
+    const stackHtml =
+      Array.isArray(node.stack) && node.stack.length
+        ? `<div class="badge-row">${node.stack.map((s) => `<span class="badge">${escapeHtml(s)}</span>`).join('')}</div>`
+        : '';
 
     const imgHtml = node.image
       ? `<img class="chronicle-img" src="${escapeAttr(node.image)}" alt="${escapeAttr(node.title)}" loading="lazy">`
       : '';
 
-    const jobsBox = node.kind === 'cv'
-      ? `
+    const jobsBox =
+      node.kind === 'cv'
+        ? `
         <div class="job-card">
           <div class="job-row"><span>${escapeHtml(i18n.jobMain)}</span><strong>${escapeHtml(data.jobPrimary)}</strong></div>
           <div class="job-row"><span>${escapeHtml(i18n.jobSub)}</span><strong>${escapeHtml(data.jobSecondary)}</strong></div>
         </div>
       `
-      : '';
+        : '';
 
     const dirItems = includeDirectory
       ? `<div class="quick-directory" id="modal-directory"></div>`
@@ -511,7 +530,7 @@ async function initDungeonApp(app) {
       touchStartY = e.touches[0].clientY;
       touchStartTime = performance.now();
     },
-    { passive: true }
+    { passive: true },
   );
 
   renderer.domElement.addEventListener(
@@ -542,7 +561,7 @@ async function initDungeonApp(app) {
         else if (dy < -threshold) moveStep(1);
       }
     },
-    { passive: true }
+    { passive: true },
   );
 
   // Desktop mouse click on 3D chests/lecterns (ignores synthetic click right after touch)
@@ -595,7 +614,8 @@ async function initDungeonApp(app) {
           }
         }
         if (item.modelCtrl?.floatObj) {
-          item.modelCtrl.floatObj.position.y = item.modelCtrl.baseY + Math.sin(t * 2.1 + item.cell.x) * 0.07;
+          item.modelCtrl.floatObj.position.y =
+            item.modelCtrl.baseY + Math.sin(t * 2.1 + item.cell.x) * 0.07;
           item.modelCtrl.floatObj.rotation.y += dt * 0.65;
         }
       }

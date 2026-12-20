@@ -54,7 +54,7 @@ function computeBfsDistances(grid, size, startCell) {
 
 export function generateLabyrinth(nodes = []) {
   const grafo = new GrafoMallaLaberinto();
-  const size = grafo.lado;
+  const size = grafo.tam;
 
   // Traducir los vértices de GrafoMallaLaberinto a objetos LabyrinthCell
   const grid = Array.from({ length: size }, (_, z) =>
@@ -67,7 +67,7 @@ export function generateLabyrinth(nodes = []) {
       const cell = grid[z][x];
       const v = cell.vertexIndex;
 
-      cell.isWalkable = grafo.activo ? grafo.activo[v] : true;
+      cell.isWalkable = grafo.visitados ? grafo.visitados[v] : true;
       if (!cell.isWalkable) continue;
 
       for (let d = 0; d < 4; d++) {
@@ -75,7 +75,7 @@ export function generateLabyrinth(nodes = []) {
         const nz = z + DIRS[d].dz;
         if (nx < 0 || nx >= size || nz < 0 || nz >= size) continue;
         const w = nz * size + nx;
-        if (grafo.ady[v][w] === 1 && (!grafo.activo || grafo.activo[w])) {
+        if (grafo.ady[v][w] === 1 && (!grafo.visitados || grafo.visitados[w])) {
           cell.openMask |= DIRS[d].bit;
           cell.degree++;
         }
@@ -92,7 +92,9 @@ export function generateLabyrinth(nodes = []) {
     ? grid[prefZ][prefX]
     : [...walkableCells].sort(
         (a, b) =>
-          Math.abs(a.x - prefX) + Math.abs(a.z - prefZ) - (Math.abs(b.x - prefX) + Math.abs(b.z - prefZ)),
+          Math.abs(a.x - prefX) +
+          Math.abs(a.z - prefZ) -
+          (Math.abs(b.x - prefX) + Math.abs(b.z - prefZ)),
       )[0];
   const startX = startCell.x;
   const startZ = startCell.z;
@@ -103,9 +105,7 @@ export function generateLabyrinth(nodes = []) {
   computeBfsDistances(grid, size, startCell);
 
   // Marcar patios luminosos abiertos al cielo (salas de grado >= 3)
-  const roomCells = walkableCells.filter(
-    (c) => c !== startCell && c.degree >= 3,
-  );
+  const roomCells = walkableCells.filter((c) => c !== startCell && c.degree >= 3);
   shuffle(roomCells);
   for (const c of roomCells.slice(0, 4)) {
     c.courtyard = true;
@@ -127,7 +127,9 @@ export function generateLabyrinth(nodes = []) {
 
   const cvNode = nodes.find((n) => n.kind === 'cv');
   const academicNodes = nodes.filter((n) => n.kind === 'academic' || n.kind === 'talk');
-  const gameNodes = nodes.filter((n) => n.kind !== 'cv' && n.kind !== 'academic' && n.kind !== 'talk');
+  const gameNodes = nodes.filter(
+    (n) => n.kind !== 'cv' && n.kind !== 'academic' && n.kind !== 'talk',
+  );
 
   // 1. CV Shrine cerca de la entrada (menor distancia BFS)
   if (cvNode) {

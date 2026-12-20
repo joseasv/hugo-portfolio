@@ -17,13 +17,13 @@ other = "CV (PDF)"
 other = "Descargar CV (PDF)"
 
 [modeDaylight]
-other = "Grano de Oro 3D"
+other = "Laberinto 3D"
 
 [modeClassic]
-other = "Clásico Wire"
+other = "Modo clásico"
 
 [modeToggleAria]
-other = "Cambiar modo visual 3D entre Grano de Oro diurno y modo clásico"
+other = "Cambiar modo visual entre laberinto 3D y modo clásico"
 
 [tabMap]
 other = "Mapa y Control"
@@ -35,7 +35,7 @@ other = "Crónica"
 other = "CV / Índice"
 
 [automapTitle]
-other = "Automapa · Grano de Oro"
+other = "Automapa"
 
 [regenMaze]
 other = "Nuevo laberinto"
@@ -128,4 +128,4 @@ other = "Habilidades Técnicas"
 other = "Formato"
 
 [builtWith]
-other = "Hugo + Three.js · Grano de Oro Low-Poly & Modo Clásico"
+other = "Hugo + Three.js · Laberinto 3D & Modo Clásico"

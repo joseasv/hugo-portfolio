@@ -6,12 +6,12 @@ function randInt(min, max) {
 }
 
 export class GrafoMallaLaberinto {
-  constructor(lado = 5) {
-    const filas = lado;
-    const columnas = lado;
+  constructor(tam = 5) {
+    const filas = tam;
+    const columnas = tam;
     const numVertices = filas * columnas;
 
-    this.lado = lado;
+    this.tam = tam;
     this.filas = filas;
     this.columnas = columnas;
     this.numVertices = numVertices;
@@ -49,9 +49,8 @@ export class GrafoMallaLaberinto {
     this.abrirSala(2);
     //this.abrirSala(3);
 
-    // Protege el inicio (borde sur central) y agrega 3 huecos
-    const inicio = (filas - 1) * columnas + Math.floor(columnas / 2);
-    this.agregarHuecos(3, [inicio]);
+    // Sin tomar en cuenta el vertice 0 agrega 3 huecos
+    this.agregarHuecos(3);
   }
 
   agregarArista(v, w) {
@@ -103,49 +102,54 @@ export class GrafoMallaLaberinto {
   }
 
   // Metodo para intentar abrir huecos (Vertices sin aristas) en el laberinto
-  agregarHuecos(cantidad, protegidos = []) {
-    const candidatos = Array.from({ length: this.numVertices }, (_, i) => i)
-      .filter((v) => !protegidos.includes(v))
-      .sort(() => Math.random() - 0.5);
+  agregarHuecos(cantidad) {
+    // Arreglo desordenado que contiene a todos los vertices menos el vertice 0
+    const candidatos = Array.from({ length: this.numVertices - 1 }, (_, i) => i + 1).sort(
+      () => Math.random() - 0.5,
+    );
 
-    let quitados = 0;
+    let vEliminados = 0;
     for (const v of candidatos) {
-      if (quitados >= cantidad) break;
+      if (vEliminados >= cantidad) break;
 
       // Desactivar temporalmente el vértice y recordar sus aristas
       const vecinos = this.adyacentes(v);
-      this.activo[v] = false;
-      for (const w of vecinos) this.eliminarArista(v, w);
 
-      if (this.esConexo()) {
-        quitados++;
+      for (const w of vecinos) this.eliminarArista(v, w);
+      this.visitados[v] = false;
+      if (this.esConexo(vEliminados + 1)) {
+        vEliminados++;
       } else {
         // Era un vértice de corte: revertir
-        this.activo[v] = true;
+        this.visitados[v] = true;
         for (const w of vecinos) this.agregarArista(v, w);
       }
     }
   }
 
   // Algoritmo de recorrido en anchura para probar si el grafo es conexo
-  esConexo() {
-    const inicio = this.activo.indexOf(true);
+  esConexo(numEliminados = 0) {
+    // Buscar el primer vertice que quedo visitado
+    const inicio = this.visitados.indexOf(true);
     if (inicio === -1) return true;
 
-    const vistos = new Set([inicio]);
-    const cola = [inicio];
+    // Estructuras de datos locales para el recorrido en anchura
+    const visitados = Array.from({ length: this.numVertices }).fill(false);
+    const cola = [inicio]; // El vertice de inicio se marca como visitado e ingresa a la cola
+    visitados[inicio] = true;
+    let cuentaVisitados = 1; // Antes de entrar al while ya hay un visitado
 
     while (cola.length > 0) {
       const v = cola.shift();
       for (const w of this.adyacentes(v)) {
-        if (this.activo[w] && !vistos.has(w)) {
-          vistos.add(w);
+        if (!visitados[w]) {
+          cuentaVisitados++;
+          visitados[w] = true;
           cola.push(w);
         }
       }
     }
 
-    const totalActivos = this.activo.filter(Boolean).length;
-    return vistos.size === totalActivos;
+    return cuentaVisitados === this.numVertices - numEliminados;
   }
 }

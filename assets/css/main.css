@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Portafolio v2 — Grano de Oro Low-Poly (Daylight) + Classic Wire (Wizardry)
+   Portafolio v2 — 3D Labyrinth (Daylight) + Classic Wire (Wizardry)
    Fullscreen 3D on Desktop & Mobile + Overlay Modals + Curved D-Pad
    ========================================================================== */
 
@@ -19,8 +19,8 @@
   --gold: #c28e2b;
   --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.28);
 
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
 
   --header-h: 3.5rem;
   --radius-sm: 0.45rem;
@@ -28,7 +28,7 @@
   --max-width: 68rem;
 }
 
-html[data-render-mode="classic"] {
+html[data-render-mode='classic'] {
   --bg: #000000;
   --bg-elev: rgba(0, 0, 0, 0.94);
   --bg-solid: #000000;
@@ -283,7 +283,7 @@ a {
     background: var(--bg-muted);
   }
 
-  &[aria-current="page"] {
+  &[aria-current='page'] {
     color: var(--fg);
     background: var(--accent-soft);
     border-color: var(--accent);
@@ -358,17 +358,19 @@ a {
   background: var(--bg-elev);
 }
 
-html[data-render-mode="classic"] .hud-btn,
-html[data-render-mode="classic"] .menu-button,
-html[data-render-mode="classic"] .hud-card,
-html[data-render-mode="classic"] .dpad-btn,
-html[data-render-mode="classic"] .btn,
-html[data-render-mode="classic"] .card,
-html[data-render-mode="classic"] .page-intro,
-html[data-render-mode="classic"] .prose,
-html[data-render-mode="classic"] .timeline-item {
+html[data-render-mode='classic'] .hud-btn,
+html[data-render-mode='classic'] .menu-button,
+html[data-render-mode='classic'] .hud-card,
+html[data-render-mode='classic'] .dpad-btn,
+html[data-render-mode='classic'] .btn,
+html[data-render-mode='classic'] .card,
+html[data-render-mode='classic'] .page-intro,
+html[data-render-mode='classic'] .prose,
+html[data-render-mode='classic'] .timeline-item {
   border-radius: 0;
-  box-shadow: inset 0 0 0 2px #000000, 0 0 0 1px #ffffff;
+  box-shadow:
+    inset 0 0 0 2px #000000,
+    0 0 0 1px #ffffff;
 }
 
 /* ==========================================================================
@@ -595,13 +597,21 @@ html[data-render-mode="classic"] .timeline-item {
     background: color-mix(in srgb, #38bdf8 34%, var(--bg-solid));
   }
 
-  &.w-n { border-block-start: 2px solid var(--fg); }
-  &.w-e { border-inline-end: 2px solid var(--fg); }
-  &.w-s { border-block-end: 2px solid var(--fg); }
-  &.w-w { border-inline-start: 2px solid var(--fg); }
+  &.w-n {
+    border-block-start: 2px solid var(--fg);
+  }
+  &.w-e {
+    border-inline-end: 2px solid var(--fg);
+  }
+  &.w-s {
+    border-block-end: 2px solid var(--fg);
+  }
+  &.w-w {
+    border-inline-start: 2px solid var(--fg);
+  }
 
   &.has-node::after {
-    content: "";
+    content: '';
     position: absolute;
     inset: 26%;
     border-radius: 2px;
@@ -630,7 +640,7 @@ html[data-render-mode="classic"] .timeline-item {
     z-index: 2;
 
     &::before {
-      content: "";
+      content: '';
       position: absolute;
       inset: 20%;
       background: var(--fg);
@@ -638,9 +648,15 @@ html[data-render-mode="classic"] .timeline-item {
       z-index: 3;
     }
 
-    &[data-dir="1"]::before { transform: rotate(90deg); }
-    &[data-dir="2"]::before { transform: rotate(180deg); }
-    &[data-dir="3"]::before { transform: rotate(270deg); }
+    &[data-dir='1']::before {
+      transform: rotate(90deg);
+    }
+    &[data-dir='2']::before {
+      transform: rotate(180deg);
+    }
+    &[data-dir='3']::before {
+      transform: rotate(270deg);
+    }
   }
 }
 
@@ -664,10 +680,22 @@ html[data-render-mode="classic"] .timeline-item {
   gap: 0.28rem;
 }
 
-.dpad-up    { grid-column: 2; grid-row: 1; }
-.dpad-left  { grid-column: 1; grid-row: 2; }
-.dpad-down  { grid-column: 2; grid-row: 2; }
-.dpad-right { grid-column: 3; grid-row: 2; }
+.dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+.dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+.dpad-down {
+  grid-column: 2;
+  grid-row: 2;
+}
+.dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+}
 
 .dpad-btn {
   display: grid;
@@ -842,7 +870,8 @@ html[data-render-mode="classic"] .timeline-item {
   font-size: 0.92rem;
   color: var(--fg-muted);
 
-  p, ul {
+  p,
+  ul {
     margin: 0 0 0.6rem;
   }
 }
@@ -1121,7 +1150,7 @@ html[data-render-mode="classic"] .timeline-item {
   text-decoration: none;
 
   &::after {
-    content: "";
+    content: '';
     position: absolute;
     inset: 0;
   }
@@ -1159,13 +1188,13 @@ html[data-render-mode="classic"] .timeline-item {
   }
 }
 
-.projects-scope:has(input[name="project-filter"][value="game"]:checked)
-  .card[data-category]:not([data-category="game"]) {
+.projects-scope:has(input[name='project-filter'][value='game']:checked)
+  .card[data-category]:not([data-category='game']) {
   display: none;
 }
 
-.projects-scope:has(input[name="project-filter"][value="web"]:checked)
-  .card[data-category]:not([data-category="web"]) {
+.projects-scope:has(input[name='project-filter'][value='web']:checked)
+  .card[data-category]:not([data-category='web']) {
   display: none;
 }
 
@@ -1188,7 +1217,7 @@ html[data-render-mode="classic"] .timeline-item {
   padding: 1.15rem;
 
   &::before {
-    content: "";
+    content: '';
     position: absolute;
     inset-inline-start: calc(-1.15rem - 7px);
     inset-block-start: 1.3rem;

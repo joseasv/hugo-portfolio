@@ -47,14 +47,14 @@
       {{- end }}
 
       {{- range .Translations }}
-        <a class="hud-btn hud-btn-lang" href="{{ .RelPermalink }}" aria-label="{{ i18n "switchLang" }}" hreflang="{{ .Language.Lang }}">
+        <a class="hud-btn hud-btn-lang" href="{{ .RelPermalink }}" aria-label="{{ i18n "switchLang" }}" hreflang="{{ .Language.Name }}">
           {{ .Language.Label }}
         </a>
       {{- else }}
-        {{- range .Site.Languages }}
-          {{- if ne .Lang $.Site.Language.Lang }}
-            <a class="hud-btn hud-btn-lang" href="{{ if eq .Lang "es" }}{{ "/" | relURL }}{{ else }}{{ printf "/%s/" .Lang | relURL }}{{ end }}" aria-label="{{ i18n "switchLang" }}" hreflang="{{ .Lang }}">
-              {{ .Label }}
+        {{- range hugo.Sites }}
+          {{- if ne .Language.Name $.Site.Language.Name }}
+            <a class="hud-btn hud-btn-lang" href="{{ if eq .Language.Name "es" }}{{ "/" | relURL }}{{ else }}{{ printf "/%s/" .Language.Name | relURL }}{{ end }}" aria-label="{{ i18n "switchLang" }}" hreflang="{{ .Language.Name }}">
+              {{ .Language.Label }}
             </a>
           {{- end }}
         {{- end }}

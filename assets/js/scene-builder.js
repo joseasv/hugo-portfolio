@@ -87,7 +87,7 @@ function createSkyDome() {
   // Subtle sun disc
   const sun = new THREE.Mesh(
     new THREE.CircleGeometry(4.2, 24),
-    new THREE.MeshBasicMaterial({ color: 0xfffbeb, fog: false })
+    new THREE.MeshBasicMaterial({ color: 0xfffbeb, fog: false }),
   );
   sun.position.set(24, 34, -36);
   sun.lookAt(0, 0, 0);
@@ -137,7 +137,7 @@ function makeDualMesh(geometry, daylightMat, isFloor = false) {
   const fill = new THREE.Mesh(geometry, isFloor ? classicFloorFill : classicWallFill);
   const edges = new THREE.LineSegments(
     new THREE.EdgesGeometry(geometry, 25),
-    isFloor ? classicGridMat : classicLineMat
+    isFloor ? classicGridMat : classicLineMat,
   );
   classic.add(fill, edges);
   classic.visible = false;
@@ -154,7 +154,7 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
   scene.background = new THREE.Color(0x93c5fd);
   scene.fog = daySkyFog;
 
-  // Lighting for luminous daytime Grano de Oro
+  // Lighting for luminous daytime labyrinth
   const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0xd6cbb8, 1.35);
   const sunLight = new THREE.DirectionalLight(0xfff7e6, 1.65);
   sunLight.position.set(16, 28, -18);
@@ -169,7 +169,11 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
   const wallTex = createStoneTexture({ base: '#efeae0', mortar: '#d5cdbc', tileGrid: false });
   wallTex.repeat.set(1.5, 1.25);
   const floorTex = createStoneTexture({ base: '#e9e2d2', mortar: '#cdc3b0', tileGrid: true });
-  const courtyardFloorTex = createStoneTexture({ base: '#f3efe6', mortar: '#d8d0be', tileGrid: true });
+  const courtyardFloorTex = createStoneTexture({
+    base: '#f3efe6',
+    mortar: '#d8d0be',
+    tileGrid: true,
+  });
 
   const wallMat = new THREE.MeshStandardMaterial({
     map: wallTex,
@@ -256,7 +260,7 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
         daylightOnly.add(beam);
       }
 
-      // Corner columns inside open intersections for clean Grano de Oro colonnade silhouette
+      // Corner columns inside open intersections for clean labyrinth colonnade silhouette
       const cornerOffsets = [
         [-CELL_SIZE / 2 + 0.17, -CELL_SIZE / 2 + 0.17],
         [CELL_SIZE / 2 - 0.17, -CELL_SIZE / 2 + 0.17],
@@ -275,7 +279,7 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
         const wallPos = new THREE.Vector3(
           cx + DIRS[d].dx * (CELL_SIZE / 2),
           WALL_HEIGHT / 2,
-          cz + DIRS[d].dz * (CELL_SIZE / 2)
+          cz + DIRS[d].dz * (CELL_SIZE / 2),
         );
         const rotY = d === 1 || d === 3 ? Math.PI / 2 : 0;
 
@@ -287,21 +291,25 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
 
         if (isArchWindow) {
           const topBeam = makeDualMesh(archTopGeo, trimMat);
-          registerDual(
-            topBeam,
-            new THREE.Vector3(wallPos.x, WALL_HEIGHT - 0.36, wallPos.z),
-            rotY
-          );
+          registerDual(topBeam, new THREE.Vector3(wallPos.x, WALL_HEIGHT - 0.36, wallPos.z), rotY);
 
           const sideOffset = (CELL_SIZE - 0.68) / 2;
           const sx = d === 0 || d === 2 ? sideOffset : 0;
           const sz = d === 1 || d === 3 ? sideOffset : 0;
 
           const leftPier = makeDualMesh(archSideGeo, wallMat);
-          registerDual(leftPier, new THREE.Vector3(wallPos.x - sx, (WALL_HEIGHT - 0.72) / 2, wallPos.z - sz), rotY);
+          registerDual(
+            leftPier,
+            new THREE.Vector3(wallPos.x - sx, (WALL_HEIGHT - 0.72) / 2, wallPos.z - sz),
+            rotY,
+          );
 
           const rightPier = makeDualMesh(archSideGeo, wallMat);
-          registerDual(rightPier, new THREE.Vector3(wallPos.x + sx, (WALL_HEIGHT - 0.72) / 2, wallPos.z + sz), rotY);
+          registerDual(
+            rightPier,
+            new THREE.Vector3(wallPos.x + sx, (WALL_HEIGHT - 0.72) / 2, wallPos.z + sz),
+            rotY,
+          );
 
           const parapet = makeDualMesh(lowParapetGeo, trimMat);
           registerDual(parapet, new THREE.Vector3(wallPos.x, 0.24, wallPos.z), rotY);
@@ -311,7 +319,7 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
           winBeam.position.set(
             cx + DIRS[d].dx * (CELL_SIZE * 0.16),
             WALL_HEIGHT * 0.45,
-            cz + DIRS[d].dz * (CELL_SIZE * 0.16)
+            cz + DIRS[d].dz * (CELL_SIZE * 0.16),
           );
           winBeam.rotation.y = rotY + 0.35;
           winBeam.rotation.z = -0.45;
@@ -390,7 +398,7 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
         // Invisible clickable bounding target for mouse/tap raycasting
         hitMesh = new THREE.Mesh(
           new THREE.BoxGeometry(1.4, 2.0, 1.4),
-          new THREE.MeshBasicMaterial({ visible: false })
+          new THREE.MeshBasicMaterial({ visible: false }),
         );
         hitMesh.position.set(cx, 1.0, cz);
         hitMesh.userData.cell = cell;
@@ -419,7 +427,7 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
       size: 0.08,
       transparent: true,
       opacity: 0.75,
-    })
+    }),
   );
   daylightOnly.add(motes);
   scene.add(daylightOnly);
