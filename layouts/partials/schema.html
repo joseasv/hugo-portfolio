@@ -1,0 +1,11 @@
+{{- $schema := dict
+  "@context" "https://schema.org"
+  "@type" "Person"
+  "name" .Site.Params.author
+  "jobTitle" (slice "Computer Science Professor" "Academic Coordinator" "Game Programmer")
+  "affiliation" (dict "@type" "Organization" "name" .Site.Params.institution)
+  "email" (printf "mailto:%s" .Site.Params.email)
+  "url" .Site.BaseURL
+  "sameAs" (slice .Site.Params.github .Site.Params.linkedin .Site.Params.itchio)
+-}}
+<script type="application/ld+json">{{ $schema | jsonify | safeJS }}</script>

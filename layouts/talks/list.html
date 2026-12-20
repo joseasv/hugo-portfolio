@@ -1,0 +1,14 @@
+{{ define "main" }}
+<main id="main" class="container page-main">
+  <section class="page-intro">
+    <h1>{{ .Title }}</h1>
+    <p>{{ .Params.lead }}</p>
+  </section>
+
+  <div class="card-grid">
+    {{- range .Pages.ByDate.Reverse }}
+      {{ partial "talk-card.html" . }}
+    {{- end }}
+  </div>
+</main>
+{{ end }}

@@ -1,0 +1,19 @@
+{
+  "name": "hugo-portfolio-v2",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate:models": "node scripts/generate-models.mjs",
+    "dev": "hugo server -D",
+    "build": "hugo --gc --minify",
+    "format": "prettier --write \"assets/js/**/*.js\" \"scripts/**/*.mjs\"",
+    "format:check": "prettier --check \"assets/js/**/*.js\" \"scripts/**/*.mjs\""
+  },
+  "dependencies": {
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}

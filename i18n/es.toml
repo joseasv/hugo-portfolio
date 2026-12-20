@@ -1,0 +1,131 @@
+[skipToContent]
+other = "Saltar al contenido"
+
+[navPrimary]
+other = "Navegación principal"
+
+[menuLabel]
+other = "Menú"
+
+[switchLang]
+other = "Switch to English"
+
+[downloadCv]
+other = "CV (PDF)"
+
+[downloadCvFull]
+other = "Descargar CV (PDF)"
+
+[modeDaylight]
+other = "Grano de Oro 3D"
+
+[modeClassic]
+other = "Clásico Wire"
+
+[modeToggleAria]
+other = "Cambiar modo visual 3D entre Grano de Oro diurno y modo clásico"
+
+[tabMap]
+other = "Mapa y Control"
+
+[tabChronicle]
+other = "Crónica"
+
+[tabIndex]
+other = "CV / Índice"
+
+[automapTitle]
+other = "Automapa · Grano de Oro"
+
+[regenMaze]
+other = "Nuevo laberinto"
+
+[interactPrompt]
+other = "Abrir / Inspeccionar"
+
+[closePanel]
+other = "Cerrar"
+
+[openFullPage]
+other = "Ver página completa"
+
+[openSlidesHtml]
+other = "Diapositivas (HTML)"
+
+[downloadSlidesPdf]
+other = "Slides (PDF)"
+
+[slidesPending]
+other = "Diapositivas próximas"
+
+[slidePreviewTitle]
+other = "Vista previa interactiva"
+
+[openFullscreen]
+other = "Pantalla completa"
+
+[watchVideo]
+other = "Ver video"
+
+[playGame]
+other = "Jugar / Ver"
+
+[viewRepo]
+other = "Repositorio"
+
+[backToTalks]
+other = "Volver a Academia"
+
+[backToProjects]
+other = "Volver a Proyectos"
+
+[jobMainLabel]
+other = "Job Principal"
+
+[jobSubLabel]
+other = "Sub-Job"
+
+[allNodesLabel]
+other = "Accesos Rápidos del Laberinto"
+
+[controlsHint]
+other = "WASD / Flechas para moverte · E para abrir · Clic en el mapa para saltar"
+
+[mobileHint]
+other = "Toca para avanzar · Desliza para girar o retroceder"
+
+[turn180]
+other = "Girar 180°"
+
+[toggleMap]
+other = "Mapa"
+
+[discoveredLabel]
+other = "Descubierto"
+
+[filterAll]
+other = "Todos"
+
+[filterGames]
+other = "Videojuegos"
+
+[filterWeb]
+other = "Desarrollo Web"
+
+[talksTitle]
+other = "Charlas y Ponencias 2026"
+
+[experienceTitle]
+other = "Experiencia Profesional"
+
+[educationTitle]
+other = "Formación Académica"
+
+[skillsTitle]
+other = "Habilidades Técnicas"
+
+[formatLabel]
+other = "Formato"
+
+[builtWith]
+other = "Hugo + Three.js · Grano de Oro Low-Poly & Modo Clásico"

@@ -1,0 +1,25 @@
+---
+title: "Home"
+heroTitle: "José Sánchez"
+heroLead: "Computer Science Professor and Academic Coordinator at Universidad del Zulia (LUZ), game programmer, and generalist software developer. I bridge university teaching in data structures, graph theory, and computer graphics with gameplay systems, RPG prototypes, and web engineering."
+highlights:
+  - title: "CS Professor & Academic Coordinator · LUZ"
+    detail: "2014 – Present · Universidad del Zulia, Maracaibo"
+  - title: "One Fenix Down · Game Programmer"
+    detail: "2026 (1 year) · Bugfixing & new gameplay systems"
+  - title: "Brainable · Cocos Creator & JS"
+    detail: "2018 – 2024 · 11 cognitive brain-training games"
+pillars:
+  - tag: "Academic · LUZ"
+    kind: "academic"
+    title: "Teaching & University Talks"
+    description: "Courses in Data Structures, Graph Theory, Computer Graphics, and Game Development, plus 2026 university talks built with Marp and Quarto."
+    url: "/academic"
+    cta: "Explore teaching & talks"
+  - tag: "Game Dev"
+    kind: "game"
+    title: "Gameplay Systems & Prototypes"
+    description: "From bugfixing and new systems on One Fenix Down to Cocos Creator brain-training games, 3D dungeon crawlers, and RPG prototypes."
+    url: "/projects"
+    cta: "Browse games & projects"
+---

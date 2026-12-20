@@ -1,0 +1,25 @@
+---
+title: "Inicio"
+heroTitle: "José Sánchez"
+heroLead: "Profesor de la Licenciatura en Computación y Coordinador Académico en la Universidad del Zulia (LUZ), además de programador de videojuegos y desarrollador de software. Combino la docencia universitaria en estructuras de datos, grafos y computación gráfica con la creación de sistemas de juego, prototipos RPG y herramientas interactivas."
+highlights:
+  - title: "Profesor & Coordinador Académico · LUZ"
+    detail: "2014 – Presente · Licenciatura en Computación, Maracaibo"
+  - title: "One Fenix Down · Game Programmer"
+    detail: "2026 (1 año) · Bugfixing e implementación de nuevos sistemas"
+  - title: "Brainable · Cocos Creator & JS"
+    detail: "2018 – 2024 · 11 juegos de entrenamiento cognitivo"
+pillars:
+  - tag: "Academia · LUZ"
+    kind: "academic"
+    title: "Docencia y Charlas Universitarias"
+    description: "Cátedras de Estructuras de Datos, Teoría de Grafos, Computación Gráfica y Desarrollo de Videojuegos, junto con ponencias en Marp y Quarto."
+    url: "/academic"
+    cta: "Explorar docencia y charlas"
+  - tag: "Game Dev"
+    kind: "game"
+    title: "Sistemas de Juego y Prototipos"
+    description: "Desde bugfixing y nuevos sistemas en One Fenix Down hasta juegos en Cocos Creator, dungeon crawlers 3D con Three.js y prototipos RPG."
+    url: "/projects"
+    cta: "Ver juegos y proyectos"
+---

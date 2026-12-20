@@ -1,0 +1,91 @@
+{{- $cvPage := site.GetPage "/cv" -}}
+{{- $acadPage := site.GetPage "/academic" -}}
+{{- $talks := where site.RegularPages "Section" "talks" -}}
+{{- $projects := where site.RegularPages "Section" "projects" -}}
+{{- $nodes := slice -}}
+
+{{- /* 1. Academic / CV Shrine (placed near start) */ -}}
+{{- with $cvPage -}}
+  {{- $nodes = $nodes | append (dict
+    "id" "cv-shrine"
+    "kind" "cv"
+    "model" "pedestal"
+    "title" .Title
+    "subtitle" site.Params.jobPrimary
+    "badge" "LUZ · CV"
+    "summary" .Params.lead
+    "bodyHtml" (.Content | string)
+    "url" .RelPermalink
+    "pdfUrl" (site.Params.cvPdf | relURL)
+    "experience" .Params.experience
+    "education" .Params.education
+    "skills" .Params.skills
+  ) -}}
+{{- end -}}
+
+{{- /* 2. LUZ Teaching & Academic Coordination */ -}}
+{{- with $acadPage -}}
+  {{- $nodes = $nodes | append (dict
+    "id" "luz-academic"
+    "kind" "academic"
+    "model" "lectern"
+    "title" .Title
+    "subtitle" site.Params.rolePrimary
+    "badge" "LUZ · Docencia"
+    "summary" .Params.lead
+    "bodyHtml" (.Content | string)
+    "url" .RelPermalink
+  ) -}}
+{{- end -}}
+
+{{- /* 3. Talks (Marp & Quarto) */ -}}
+{{- range $talks.ByDate.Reverse -}}
+  {{- $nodes = $nodes | append (dict
+    "id" (printf "talk-%s" .File.ContentBaseName)
+    "kind" "talk"
+    "model" "lectern"
+    "title" .Title
+    "subtitle" (printf "%s · %s (%s)" (.Params.event | default "") (.Params.year | default "") (.Params.format | default ""))
+    "badge" (printf "%s · %s" (.Params.year | default "2026") (.Params.format | default "Talk"))
+    "summary" .Summary
+    "bodyHtml" (.Content | string)
+    "url" .RelPermalink
+    "slidesHtml" (cond (ne (.Params.slides_html | default "") "") (.Params.slides_html | relURL) "")
+    "slidesPdf" (cond (ne (.Params.slides_pdf | default "") "") (.Params.slides_pdf | relURL) "")
+    "videoUrl" (.Params.video_url | default "")
+    "repoUrl" (.Params.repo_url | default "")
+  ) -}}
+{{- end -}}
+
+{{- /* 4. Featured / Priority Games & Projects as Chests */ -}}
+{{- range $projects.ByWeight -}}
+  {{- if or .Params.featured (le .Weight 50) -}}
+    {{- $nodes = $nodes | append (dict
+      "id" (printf "proj-%s" .File.ContentBaseName)
+      "kind" "chest"
+      "category" (.Params.category | default "game")
+      "model" "chest"
+      "title" .Title
+      "subtitle" (printf "%s%s" (.Params.role | default "") (cond (ne (.Params.period | default "") "") (printf " · %s" .Params.period) ""))
+      "badge" (cond (eq (.Params.category | default "game") "game") "Game Dev" "Web Dev")
+      "summary" .Summary
+      "bodyHtml" (.Content | string)
+      "image" (cond (ne (.Params.image | default "") "") (.Params.image | relURL) "")
+      "stack" (.Params.stack | default (slice))
+      "url" .RelPermalink
+      "externalUrl" (.Params.externalUrl | default "")
+      "externalLabel" (.Params.externalLabel | default "")
+      "videoUrl" (.Params.videoUrl | default "")
+      "repoUrl" (.Params.repoUrl | default "")
+    ) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- dict
+  "lang" site.Language.Lang
+  "author" site.Params.author
+  "jobPrimary" site.Params.jobPrimary
+  "jobSecondary" site.Params.jobSecondary
+  "cvPdf" (site.Params.cvPdf | relURL)
+  "nodes" $nodes
+| jsonify -}}

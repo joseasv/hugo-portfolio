@@ -1,0 +1,73 @@
+<header class="site-header">
+  <div class="header-inner">
+    <a class="site-logo" href="{{ "/" | relLangURL }}">
+      <span class="logo-mark" aria-hidden="true">JS</span>
+      <span class="logo-text">
+        <strong>{{ .Site.Params.author }}</strong>
+        <small>{{ .Site.Params.rolePrimary }}</small>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="{{ i18n "navPrimary" }}">
+      <button
+        class="menu-button"
+        type="button"
+        popovertarget="site-menu"
+        popovertargetaction="toggle"
+        aria-controls="site-menu"
+      >
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <span>{{ i18n "menuLabel" }}</span>
+      </button>
+
+      <ul id="site-menu" class="site-menu" popover="auto">
+        {{- $current := . -}}
+        {{- range .Site.Menus.main }}
+          {{- $active := or ($current.IsMenuCurrent "main" .) ($current.HasMenuCurrent "main" .) -}}
+          <li>
+            <a href="{{ .URL }}"{{ if $active }} aria-current="page"{{ end }}>{{ .Name }}</a>
+          </li>
+        {{- end }}
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      {{- if .IsHome }}
+        <button
+          id="mode-toggle"
+          class="hud-btn hud-btn-mode"
+          type="button"
+          aria-pressed="false"
+          aria-label="{{ i18n "modeToggleAria" }}"
+        >{{ i18n "modeClassic" }}</button>
+      {{- end }}
+
+      {{- range .Translations }}
+        <a class="hud-btn hud-btn-lang" href="{{ .RelPermalink }}" aria-label="{{ i18n "switchLang" }}" hreflang="{{ .Language.Lang }}">
+          {{ .Language.Label }}
+        </a>
+      {{- else }}
+        {{- range .Site.Languages }}
+          {{- if ne .Lang $.Site.Language.Lang }}
+            <a class="hud-btn hud-btn-lang" href="{{ if eq .Lang "es" }}{{ "/" | relURL }}{{ else }}{{ printf "/%s/" .Lang | relURL }}{{ end }}" aria-label="{{ i18n "switchLang" }}" hreflang="{{ .Lang }}">
+              {{ .Label }}
+            </a>
+          {{- end }}
+        {{- end }}
+      {{- end }}
+
+      <a class="hud-btn hud-btn-pdf" href="{{ .Site.Params.cvPdf | relURL }}" download>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>{{ i18n "downloadCv" }}</span>
+      </a>
+    </div>
+  </div>
+</header>

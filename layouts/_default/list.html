@@ -1,0 +1,11 @@
+{{ define "main" }}
+<main id="main" class="container page-main">
+  <section class="page-intro">
+    <h1>{{ .Title }}</h1>
+    {{- with .Params.lead }}<p>{{ . }}</p>{{ end }}
+  </section>
+  <div class="prose">
+    {{ .Content }}
+  </div>
+</main>
+{{ end }}

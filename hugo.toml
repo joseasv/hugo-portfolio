@@ -1,0 +1,99 @@
+baseURL = "https://joseasv.is-a.dev/"
+title = "José Sánchez"
+defaultContentLanguage = "es"
+defaultContentLanguageInSubdir = false
+enableRobotsTXT = true
+enableEmoji = false
+
+[outputs]
+  home = ["HTML", "RSS", "JSON"]
+
+[pagination]
+  pagerSize = 12
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = false
+  [markup.highlight]
+    style = "github-dark"
+    noClasses = false
+
+[params]
+  author = "José Sánchez"
+  email = "joseasv@outlook.com"
+  github = "https://github.com/joseasv"
+  linkedin = "https://www.linkedin.com/in/joseasv"
+  itchio = "https://irisinterludio.itch.io/"
+  institution = "Universidad del Zulia (LUZ)"
+
+[languages]
+  [languages.es]
+    label = "ES"
+    locale = "es-VE"
+    contentDir = "content/es"
+    weight = 1
+    title = "Prof. José Sánchez — Computación LUZ & Game Programmer"
+    [languages.es.params]
+      description = "Portafolio interactivo 3D de José Sánchez: Profesor de la Licenciatura en Computación y Coordinador Académico (LUZ), programador de videojuegos (One Fenix Down, Cocos Creator) y desarrollador de software."
+      cvPdf = "/cv/jose-sanchez-cv-es.pdf"
+      rolePrimary = "Prof. Computación & Coord. Académico · LUZ"
+      roleSecondary = "Game Programmer"
+      jobPrimary = "Profesor Universitario & Coordinador Académico (LUZ)"
+      jobSecondary = "Gameplay & Systems Programmer"
+    [languages.es.menus]
+      [[languages.es.menus.main]]
+        name = "Explorar 3D"
+        pageRef = "/"
+        weight = 10
+      [[languages.es.menus.main]]
+        name = "Academia"
+        pageRef = "/academic"
+        weight = 20
+      [[languages.es.menus.main]]
+        name = "Proyectos"
+        pageRef = "/projects"
+        weight = 30
+      [[languages.es.menus.main]]
+        name = "CV"
+        pageRef = "/cv"
+        weight = 40
+      [[languages.es.menus.main]]
+        name = "Contacto"
+        pageRef = "/contact"
+        weight = 50
+
+  [languages.en]
+    label = "EN"
+    locale = "en-US"
+    contentDir = "content/en"
+    weight = 2
+    title = "Prof. José Sánchez — CS Professor LUZ & Game Programmer"
+    [languages.en.params]
+      description = "Interactive 3D portfolio of José Sánchez: Computer Science Professor and Academic Coordinator at Universidad del Zulia (LUZ), game programmer (One Fenix Down, Cocos Creator), and software developer."
+      cvPdf = "/cv/jose-sanchez-cv-en.pdf"
+      rolePrimary = "CS Professor & Academic Coord. · LUZ"
+      roleSecondary = "Game Programmer"
+      jobPrimary = "University Professor & Academic Coordinator (LUZ)"
+      jobSecondary = "Gameplay & Systems Programmer"
+    [languages.en.menus]
+      [[languages.en.menus.main]]
+        name = "Explore 3D"
+        pageRef = "/"
+        weight = 10
+      [[languages.en.menus.main]]
+        name = "Academic"
+        pageRef = "/academic"
+        weight = 20
+      [[languages.en.menus.main]]
+        name = "Projects"
+        pageRef = "/projects"
+        weight = 30
+      [[languages.en.menus.main]]
+        name = "CV"
+        pageRef = "/cv"
+        weight = 40
+      [[languages.en.menus.main]]
+        name = "Contact"
+        pageRef = "/contact"
+        weight = 50

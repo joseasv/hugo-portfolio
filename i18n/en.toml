@@ -1,0 +1,131 @@
+[skipToContent]
+other = "Skip to content"
+
+[navPrimary]
+other = "Primary navigation"
+
+[menuLabel]
+other = "Menu"
+
+[switchLang]
+other = "Cambiar a Español"
+
+[downloadCv]
+other = "CV (PDF)"
+
+[downloadCvFull]
+other = "Download CV (PDF)"
+
+[modeDaylight]
+other = "Grano de Oro 3D"
+
+[modeClassic]
+other = "Classic Wire"
+
+[modeToggleAria]
+other = "Switch 3D render mode between daytime low-poly and classic wireframe"
+
+[tabMap]
+other = "Map & Controls"
+
+[tabChronicle]
+other = "Chronicle"
+
+[tabIndex]
+other = "CV / Index"
+
+[automapTitle]
+other = "Automap · Grano de Oro"
+
+[regenMaze]
+other = "New maze"
+
+[interactPrompt]
+other = "Open / Inspect"
+
+[closePanel]
+other = "Close"
+
+[openFullPage]
+other = "Open full page"
+
+[openSlidesHtml]
+other = "Slides (HTML)"
+
+[downloadSlidesPdf]
+other = "Slides (PDF)"
+
+[slidesPending]
+other = "Slides coming soon"
+
+[slidePreviewTitle]
+other = "Interactive presentation preview"
+
+[openFullscreen]
+other = "Open fullscreen"
+
+[watchVideo]
+other = "Watch video"
+
+[playGame]
+other = "Play / View"
+
+[viewRepo]
+other = "Source code"
+
+[backToTalks]
+other = "Back to Academic"
+
+[backToProjects]
+other = "Back to Projects"
+
+[jobMainLabel]
+other = "Main Job"
+
+[jobSubLabel]
+other = "Sub-Job"
+
+[allNodesLabel]
+other = "Maze Quick Directory"
+
+[controlsHint]
+other = "WASD / Arrows to move · E to open · Click map nodes to warp"
+
+[mobileHint]
+other = "Tap to move forward · Swipe to turn or step back"
+
+[turn180]
+other = "Turn 180°"
+
+[toggleMap]
+other = "Map"
+
+[discoveredLabel]
+other = "Explored"
+
+[filterAll]
+other = "All"
+
+[filterGames]
+other = "Games"
+
+[filterWeb]
+other = "Web Dev"
+
+[talksTitle]
+other = "2026 Talks & Presentations"
+
+[experienceTitle]
+other = "Experience"
+
+[educationTitle]
+other = "Education"
+
+[skillsTitle]
+other = "Technical Skills"
+
+[formatLabel]
+other = "Format"
+
+[builtWith]
+other = "Hugo + Three.js · Grano de Oro Low-Poly & Classic Mode"

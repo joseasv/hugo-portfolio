@@ -1,0 +1,39 @@
+<article class="card" data-category="{{ .Params.category | default "game" }}">
+  {{- with .Params.image }}
+    <img src="{{ . | relURL }}" alt="{{ $.Params.imageAlt | default $.Title }}" loading="lazy" decoding="async">
+  {{- end }}
+  <header>
+    <div class="badge-row">
+      {{- if eq .Params.category "game" }}
+        <span class="badge badge-game">Game Dev</span>
+      {{- else }}
+        <span class="badge badge-accent">Web Dev</span>
+      {{- end }}
+      {{- with .Params.period }}
+        <span class="badge">{{ . }}</span>
+      {{- end }}
+    </div>
+    <h3><a class="card-link" href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+  </header>
+  <p>{{ .Summary }}</p>
+  {{- with .Params.stack }}
+    <div class="badge-row">
+      {{- range first 4 . }}
+        <span class="badge">{{ . }}</span>
+      {{- end }}
+    </div>
+  {{- end }}
+  {{- if or .Params.externalUrl .Params.repoUrl .Params.videoUrl }}
+    <footer>
+      {{- with .Params.externalUrl }}
+        <a class="btn btn-sm" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ $.Params.externalLabel | default (i18n "playGame") }}</a>
+      {{- end }}
+      {{- with .Params.videoUrl }}
+        <a class="btn btn-sm" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ i18n "watchVideo" }}</a>
+      {{- end }}
+      {{- with .Params.repoUrl }}
+        <a class="btn btn-sm" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ i18n "viewRepo" }}</a>
+      {{- end }}
+    </footer>
+  {{- end }}
+</article>

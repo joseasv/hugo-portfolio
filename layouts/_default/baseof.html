@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="{{ .Site.Language.Locale | default .Site.Language.Lang }}" data-render-mode="daylight">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} · {{ .Site.Params.author }}{{ end }}</title>
+  <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.description }}{{ end }}">
+  <link rel="canonical" href="{{ .Permalink }}">
+  {{- range .AllTranslations }}
+  <link rel="alternate" hreflang="{{ .Language.Lang }}" href="{{ .Permalink }}">
+  {{- end }}
+  <script>
+    try {
+      if (localStorage.getItem("render-mode") === "classic") {
+        document.documentElement.dataset.renderMode = "classic";
+      }
+    } catch {}
+  </script>
+  {{- $css := resources.Get "css/main.css" | minify | fingerprint }}
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+  {{ partial "schema.html" . }}
+</head>
+<body class="{{ if .IsHome }}is-explorer-page{{ else }}is-content-page{{ end }}">
+  <a class="skip-link" href="#main">{{ i18n "skipToContent" }}</a>
+  {{ partial "header.html" . }}
+  {{ block "main" . }}{{ end }}
+  {{- if not .IsHome }}
+    {{ partial "footer.html" . }}
+  {{- end }}
+  {{- $siteJs := resources.Get "js/site.js" | minify | fingerprint }}
+  <script src="{{ $siteJs.RelPermalink }}" integrity="{{ $siteJs.Data.Integrity }}" defer></script>
+  {{- if .IsHome }}
+    {{- $bundle := resources.Get "js/main.js" | js.Build (dict "minify" true "target" "es2022") | fingerprint }}
+    <script type="module" src="{{ $bundle.RelPermalink }}" integrity="{{ $bundle.Data.Integrity }}"></script>
+  {{- end }}
+</body>
+</html>

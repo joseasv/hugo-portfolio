@@ -1,0 +1,21 @@
+---
+title: "Contacto"
+lead: "Puedes comunicarte conmigo para colaboraciones académicas, ponencias o proyectos de desarrollo de videojuegos y software."
+channels:
+  - kind: "Email"
+    label: "joseasv@outlook.com"
+    url: "mailto:joseasv@outlook.com"
+    value: "Contacto directo por correo electrónico."
+  - kind: "GitHub"
+    label: "github.com/joseasv"
+    url: "https://github.com/joseasv"
+    value: "Repositorios de código abierto, experimentos web y prototipos."
+  - kind: "LinkedIn"
+    label: "linkedin.com/in/joseasv"
+    url: "https://www.linkedin.com/in/joseasv"
+    value: "Perfil profesional y trayectoria académica."
+  - kind: "itch.io"
+    label: "irisinterludio.itch.io"
+    url: "https://irisinterludio.itch.io/"
+    value: "Juegos publicados y prototipos jugables en el navegador."
+---

@@ -1,0 +1,47 @@
+{{ define "main" }}
+<main id="main" class="container page-main">
+  <p><a href="{{ "projects" | relLangURL }}">← {{ i18n "backToProjects" }}</a></p>
+
+  <section class="page-intro">
+    <div class="badge-row" style="margin-block-end: 0.75rem;">
+      {{- if eq .Params.category "game" }}
+        <span class="badge badge-game">Game Dev</span>
+      {{- else }}
+        <span class="badge badge-accent">Web Dev</span>
+      {{- end }}
+      {{- with .Params.period }}<span class="badge">{{ . }}</span>{{ end }}
+      {{- with .Params.role }}<span class="badge">{{ . }}</span>{{ end }}
+    </div>
+    <h1>{{ .Title }}</h1>
+    <p>{{ .Summary }}</p>
+
+    <div class="hero-actions" style="margin-block-start: 1.25rem;">
+      {{- with .Params.externalUrl }}
+        <a class="btn btn-primary" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ $.Params.externalLabel | default (i18n "playGame") }}</a>
+      {{- end }}
+      {{- with .Params.videoUrl }}
+        <a class="btn" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ i18n "watchVideo" }}</a>
+      {{- end }}
+      {{- with .Params.repoUrl }}
+        <a class="btn" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ i18n "viewRepo" }}</a>
+      {{- end }}
+    </div>
+  </section>
+
+  {{- with .Params.image }}
+    <img class="detail-hero-img" src="{{ . | relURL }}" alt="{{ $.Params.imageAlt | default $.Title }}">
+  {{- end }}
+
+  {{- with .Params.stack }}
+  <div class="badge-row" style="margin-block-end: 1.5rem;">
+    {{- range . }}
+      <span class="badge">{{ . }}</span>
+    {{- end }}
+  </div>
+  {{- end }}
+
+  <article class="prose">
+    {{ .Content }}
+  </article>
+</main>
+{{ end }}

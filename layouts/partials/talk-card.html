@@ -1,0 +1,24 @@
+<article class="card">
+  <header>
+    <div class="badge-row">
+      {{- with .Params.year }}<span class="badge badge-accent">{{ . }}</span>{{ end }}
+      {{- with .Params.format }}<span class="badge">{{ . }}</span>{{ end }}
+    </div>
+    <h3><a class="card-link" href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+    {{- with .Params.event }}
+      <div class="card-meta">{{ . }}{{ with $.Params.location }} · {{ . }}{{ end }}</div>
+    {{- end }}
+  </header>
+  <p>{{ .Summary }}</p>
+  <footer>
+    {{- if .Params.slides_html }}
+      <a class="btn btn-sm btn-primary" href="{{ .Params.slides_html | relURL }}" target="_blank" rel="noopener noreferrer">{{ i18n "openSlidesHtml" }}</a>
+    {{- end }}
+    {{- if .Params.slides_pdf }}
+      <a class="btn btn-sm" href="{{ .Params.slides_pdf | relURL }}" download>{{ i18n "downloadSlidesPdf" }}</a>
+    {{- end }}
+    {{- if and (not .Params.slides_html) (not .Params.slides_pdf) }}
+      <span class="badge">{{ i18n "slidesPending" }}</span>
+    {{- end }}
+  </footer>
+</article>

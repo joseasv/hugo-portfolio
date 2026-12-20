@@ -1,0 +1,12 @@
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>© {{ now.Year }} {{ .Site.Params.author }} · {{ i18n "builtWith" }}</span>
+    <div class="footer-links">
+      <a href="mailto:{{ .Site.Params.email }}">{{ .Site.Params.email }}</a>
+      <a href="{{ .Site.Params.github }}" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="{{ .Site.Params.linkedin }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a href="{{ .Site.Params.itchio }}" target="_blank" rel="noopener noreferrer">itch.io</a>
+      <a href="{{ .Site.Params.cvPdf | relURL }}" download>{{ i18n "downloadCvFull" }}</a>
+    </div>
+  </div>
+</footer>
