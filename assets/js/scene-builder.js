@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { DIRS } from './Labyrinth3D.js';
 import { loadDualModel } from './gltf-loader.js';
+import { placeAgainstWall } from './modelPlacement.js';
 
 export const CELL_SIZE = 4.0;
 export const WALL_HEIGHT = 3.5;
+const WALL_HALF_THICKNESS = 0.17; // la pared mide 0.34 de grosor
 
 function createStoneTexture({ base = '#ebe6da', mortar = '#d4ccb8', tileGrid = false }) {
   const canvas = document.createElement('canvas');
@@ -341,18 +343,15 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
 
       if (cell.node) {
         const node = cell.node;
-        const localPos = new THREE.Vector3(cx, 0, cz);
         const nodeGroup = new THREE.Group();
         nodeGroup.name = `node_${node.id}`;
         const modelCtrl = { floatObj: null, baseY: 0 };
-        const nodeClassicItems = [];
 
         if (node.kind === 'cv' || node.kind === 'academic' || node.kind === 'professional') {
           const ped = await loadDualModel(`${modelsBaseUrl}pedestal.glb`);
-          ped.root.position.copy(localPos);
+          ped.root.position.set(0, 0, 0);
           ped.root.scale.setScalar(1.0);
           nodeGroup.add(ped.root);
-          nodeClassicItems.push(ped);
           classicItems.push(ped);
 
           // Cristal amarillo para CV general; cristales azules para Académico y Profesional
@@ -367,20 +366,16 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
             flatShading: true,
           });
           const sealDual = makeDualMesh(sealGeo, sealMat);
-          sealDual.group.position.set(cx, 1.58, cz);
+          sealDual.group.position.set(0, 1.58, 0);
           nodeGroup.add(sealDual.group);
-          nodeClassicItems.push(sealDual);
           classicItems.push(sealDual);
           modelCtrl.floatObj = sealDual.group;
           modelCtrl.baseY = 1.58;
         } else {
           // Proyectos: mesa/atril con libro flotante (lectern.glb)
           const lectern = await loadDualModel(`${modelsBaseUrl}lectern.glb`);
-          lectern.root.position.copy(localPos);
-          const openDir = [0, 1, 2, 3].find((dir) => cell.openMask & DIRS[dir].bit) ?? 2;
-          lectern.root.rotation.y = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][openDir];
+          lectern.root.position.set(0, 0, 0);
           nodeGroup.add(lectern.root);
-          nodeClassicItems.push(lectern);
           classicItems.push(lectern);
           const book = lectern.root.getObjectByName('lectern_book');
           if (book) {
@@ -389,17 +384,20 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
           }
         }
 
+        // Posicionar y rotar el conjunto pegado a la pared asignada (nodeWallDir)
+        placeAgainstWall(nodeGroup, cell, CELL_SIZE, WALL_HALF_THICKNESS, 0.04);
+
         // Solo el cristal amarillo (CV) es visible al iniciar; los otros 3 se revelan luego
         const startsVisible = node.kind === 'cv';
         nodeGroup.visible = startsVisible;
         scene.add(nodeGroup);
 
-        // Invisible clickable bounding target for mouse/tap raycasting
+        // Hitbox invisible en la misma posición que el objeto ya pegado a la pared
         const hitMesh = new THREE.Mesh(
           new THREE.BoxGeometry(1.4, 2.0, 1.4),
           new THREE.MeshBasicMaterial({ visible: false }),
         );
-        hitMesh.position.set(cx, 1.0, cz);
+        hitMesh.position.set(nodeGroup.position.x, 1.0, nodeGroup.position.z);
         hitMesh.userData.cell = cell;
         hitMesh.visible = startsVisible;
         scene.add(hitMesh);

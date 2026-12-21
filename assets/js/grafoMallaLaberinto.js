@@ -44,7 +44,7 @@ export class GrafoMallaLaberinto {
     this.recorrido(0);
 
     // En este siguiente paso se abren salas con el laberinto ya creado
-    this.abrirSala(2);
+    this.abrirSala(3);
     //this.abrirSala(3);
 
     // Sin tomar en cuenta el vertice 0 agrega 3 huecos

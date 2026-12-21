@@ -18,6 +18,7 @@ export class LabyrinthCell {
     this.openMask = 0; // bitmask de pasos abiertos N=1, E=2, S=4, W=8
     this.visited = false;
     this.node = null;
+    this.nodeWallDir = -1; // Dirección de la pared donde se apoya el evento (0=N, 1=E, 2=S, 3=W)
     this.opened = false;
     this.dist = Infinity;
     this.degree = 0;
@@ -31,6 +32,30 @@ function shuffle(arr) {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
+}
+
+// Elige una pared disponible para apoyar el evento.
+// En callejones sin salida (degree === 1), prioriza la pared del fondo (opuesta a la entrada).
+function pickWallDir(cell) {
+  if (cell.degree === 1) {
+    const openDir = [0, 1, 2, 3].find((d) => cell.openMask & DIRS[d].bit);
+    if (openDir !== undefined) {
+      const backWallDir = (openDir + 2) % 4;
+      if (!(cell.openMask & DIRS[backWallDir].bit)) return backWallDir;
+    }
+  }
+
+  const walls = [];
+  for (let d = 0; d < 4; d++) {
+    if (!(cell.openMask & DIRS[d].bit)) walls.push(d);
+  }
+  if (walls.length === 0) return -1;
+  return walls[Math.floor(Math.random() * walls.length)];
+}
+
+function assignNodeToCell(cell, node) {
+  cell.node = node;
+  cell.nodeWallDir = pickWallDir(cell);
 }
 
 function computeBfsDistances(grid, size, startCell) {
@@ -121,34 +146,37 @@ export function generateLabyrinth(nodes = []) {
     }
   }
 
-  // Asignar los 4 nodos principales:
-  // 1. cv (Cristal amarillo) cerca del inicio
-  // 2. academic (Cristal azul), professional (Cristal azul), projects (Mesa con libro flotante)
-  const available = walkableCells.filter((c) => c !== startCell);
+  // Solo celdas con al menos una pared (degree < 4) para poder apoyar objetos
+  const availableWithWalls = walkableCells.filter((c) => c !== startCell && c.degree < 4);
   const assignedCells = new Set();
 
   const cvNode = nodes.find((n) => n.kind === 'cv');
   const otherNodes = nodes.filter((n) => n.kind !== 'cv');
 
+  // 1. cv cerca del inicio, prefiriendo una celda con menos salidas si empatan en distancia
   if (cvNode) {
-    const byNear = [...available].sort((a, b) => a.dist - b.dist);
+    const byNear = [...availableWithWalls].sort((a, b) => a.dist - b.dist || a.degree - b.degree);
     if (byNear.length > 0) {
-      byNear[0].node = cvNode;
+      assignNodeToCell(byNear[0], cvNode);
       assignedCells.add(byNear[0]);
     }
   }
 
-  // Repartir los otros 3 objetos en celdas distintas (priorizando salas abiertas y zonas alejadas)
-  const remainingSpots = available
+  // 2. Resto de nodos: priorizar callejones sin salida (degree === 1), luego menor grado y mayor distancia
+  const remainingSpots = availableWithWalls
     .filter((c) => !assignedCells.has(c))
     .sort((a, b) => {
-      if (a.courtyard !== b.courtyard) return a.courtyard ? -1 : 1;
-      return b.dist - a.dist || b.degree - a.degree;
+      const aDeadEnd = a.degree === 1 ? 1 : 0;
+      const bDeadEnd = b.degree === 1 ? 1 : 0;
+      if (aDeadEnd !== bDeadEnd) return bDeadEnd - aDeadEnd;
+
+      if (a.degree !== b.degree) return a.degree - b.degree;
+      return b.dist - a.dist;
     });
 
   otherNodes.forEach((node, idx) => {
     if (idx < remainingSpots.length) {
-      remainingSpots[idx].node = node;
+      assignNodeToCell(remainingSpots[idx], node);
       assignedCells.add(remainingSpots[idx]);
     }
   });
