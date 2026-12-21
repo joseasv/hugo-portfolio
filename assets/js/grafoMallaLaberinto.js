@@ -12,8 +12,6 @@ export class GrafoMallaLaberinto {
     const numVertices = filas * columnas;
 
     this.tam = tam;
-    this.filas = filas;
-    this.columnas = columnas;
     this.numVertices = numVertices;
 
     // Matriz de adyacencia del grafo
