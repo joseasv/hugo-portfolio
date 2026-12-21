@@ -341,70 +341,76 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
 
       if (cell.node) {
         const node = cell.node;
-        const pos = new THREE.Vector3(cx, 0, cz);
-        let modelCtrl;
-        let hitMesh;
+        const localPos = new THREE.Vector3(cx, 0, cz);
+        const nodeGroup = new THREE.Group();
+        nodeGroup.name = `node_${node.id}`;
+        const modelCtrl = { floatObj: null, baseY: 0 };
+        const nodeClassicItems = [];
 
-        if (node.kind === 'chest') {
+        if (node.kind === 'cv' || node.kind === 'academic' || node.kind === 'professional') {
           const ped = await loadDualModel(`${modelsBaseUrl}pedestal.glb`);
-          ped.root.position.copy(pos);
-          ped.root.scale.setScalar(0.82);
-          scene.add(ped.root);
+          ped.root.position.copy(localPos);
+          ped.root.scale.setScalar(1.0);
+          nodeGroup.add(ped.root);
+          nodeClassicItems.push(ped);
           classicItems.push(ped);
 
-          modelCtrl = await loadDualModel(`${modelsBaseUrl}chest.glb`);
-          modelCtrl.root.position.set(cx, 0.84, cz);
-          modelCtrl.root.scale.setScalar(0.95);
-          // Orient chest to face the nearest open corridor
-          const openDir = [0, 1, 2, 3].find((dir) => cell.openMask & DIRS[dir].bit) ?? 2;
-          modelCtrl.root.rotation.y = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][openDir];
-          scene.add(modelCtrl.root);
-          classicItems.push(modelCtrl);
-        } else if (node.kind === 'cv') {
-          modelCtrl = await loadDualModel(`${modelsBaseUrl}pedestal.glb`);
-          modelCtrl.root.position.copy(pos);
-          modelCtrl.root.scale.setScalar(1.0);
-          scene.add(modelCtrl.root);
-          classicItems.push(modelCtrl);
-
-          // Floating golden academic seal crystal above the pedestal
+          // Cristal amarillo para CV general; cristales azules para Académico y Profesional
+          const isYellow = node.kind === 'cv';
           const sealGeo = new THREE.OctahedronGeometry(0.28, 0);
           const sealMat = new THREE.MeshStandardMaterial({
-            color: 0xf59e0b,
-            emissive: 0xd97706,
-            emissiveIntensity: 0.45,
+            color: isYellow ? 0xf59e0b : 0x2563eb,
+            emissive: isYellow ? 0xd97706 : 0x1d4ed8,
+            emissiveIntensity: 0.48,
             roughness: 0.25,
-            metalness: 0.7,
+            metalness: 0.65,
             flatShading: true,
           });
           const sealDual = makeDualMesh(sealGeo, sealMat);
-          registerDual(sealDual, new THREE.Vector3(cx, 1.58, cz));
+          sealDual.group.position.set(cx, 1.58, cz);
+          nodeGroup.add(sealDual.group);
+          nodeClassicItems.push(sealDual);
+          classicItems.push(sealDual);
           modelCtrl.floatObj = sealDual.group;
           modelCtrl.baseY = 1.58;
         } else {
-          modelCtrl = await loadDualModel(`${modelsBaseUrl}lectern.glb`);
-          modelCtrl.root.position.copy(pos);
+          // Proyectos: mesa/atril con libro flotante (lectern.glb)
+          const lectern = await loadDualModel(`${modelsBaseUrl}lectern.glb`);
+          lectern.root.position.copy(localPos);
           const openDir = [0, 1, 2, 3].find((dir) => cell.openMask & DIRS[dir].bit) ?? 2;
-          modelCtrl.root.rotation.y = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][openDir];
-          scene.add(modelCtrl.root);
-          classicItems.push(modelCtrl);
-          const book = modelCtrl.root.getObjectByName('lectern_book');
+          lectern.root.rotation.y = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][openDir];
+          nodeGroup.add(lectern.root);
+          nodeClassicItems.push(lectern);
+          classicItems.push(lectern);
+          const book = lectern.root.getObjectByName('lectern_book');
           if (book) {
             modelCtrl.floatObj = book;
             modelCtrl.baseY = book.position.y;
           }
         }
 
+        // Solo el cristal amarillo (CV) es visible al iniciar; los otros 3 se revelan luego
+        const startsVisible = node.kind === 'cv';
+        nodeGroup.visible = startsVisible;
+        scene.add(nodeGroup);
+
         // Invisible clickable bounding target for mouse/tap raycasting
-        hitMesh = new THREE.Mesh(
+        const hitMesh = new THREE.Mesh(
           new THREE.BoxGeometry(1.4, 2.0, 1.4),
           new THREE.MeshBasicMaterial({ visible: false }),
         );
         hitMesh.position.set(cx, 1.0, cz);
         hitMesh.userData.cell = cell;
+        hitMesh.visible = startsVisible;
         scene.add(hitMesh);
 
-        interactives.push({ cell, modelCtrl, hitMesh });
+        interactives.push({
+          cell,
+          modelCtrl,
+          hitMesh,
+          nodeGroup,
+          revealed: startsVisible,
+        });
       }
     }
   }
@@ -435,6 +441,13 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
   return {
     interactives,
     motes,
+    revealAll() {
+      for (const item of interactives) {
+        item.revealed = true;
+        if (item.nodeGroup) item.nodeGroup.visible = true;
+        if (item.hitMesh) item.hitMesh.visible = true;
+      }
+    },
     setClassicMode(isClassic) {
       daylightOnly.visible = !isClassic;
       scene.background = new THREE.Color(isClassic ? 0x000000 : 0x93c5fd);

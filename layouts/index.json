@@ -1,84 +1,100 @@
 {{- $cvPage := site.GetPage "/cv" -}}
 {{- $acadPage := site.GetPage "/academic" -}}
+{{- $profPage := site.GetPage "/professional" -}}
+{{- $projPage := site.GetPage "/projects" -}}
 {{- $talks := where site.RegularPages "Section" "talks" -}}
 {{- $projects := where site.RegularPages "Section" "projects" -}}
 {{- $nodes := slice -}}
 
-{{- /* 1. Academic / CV Shrine (placed near start) */ -}}
+{{- /* 1. CV general — Cristal amarillo (único ítem visible al inicio) */ -}}
 {{- with $cvPage -}}
   {{- $nodes = $nodes | append (dict
     "id" "cv-shrine"
     "kind" "cv"
-    "model" "pedestal"
+    "model" "crystal-yellow"
     "title" .Title
     "subtitle" site.Params.jobPrimary
-    "badge" "LUZ · CV"
+    "badge" "CV"
     "summary" .Params.lead
     "bodyHtml" (.Content | string)
     "url" .RelPermalink
     "pdfUrl" (site.Params.cvPdf | relURL)
-    "experience" .Params.experience
-    "education" .Params.education
-    "skills" .Params.skills
   ) -}}
 {{- end -}}
 
-{{- /* 2. LUZ Teaching & Academic Coordination */ -}}
+{{- /* 2. Académico (incluye charlas 2026) — Cristal azul */ -}}
+{{- $talkItems := slice -}}
+{{- range $talks.ByDate.Reverse -}}
+  {{- $talkItems = $talkItems | append (dict
+    "title" .Title
+    "subtitle" (printf "%s · %s (%s)" (.Params.event | default "") (.Params.year | default "") (.Params.format | default ""))
+    "summary" .Summary
+    "url" .RelPermalink
+    "slidesHtml" (cond (ne (.Params.slides_html | default "") "") (.Params.slides_html | relURL) "")
+    "slidesPdf" (cond (ne (.Params.slides_pdf | default "") "") (.Params.slides_pdf | relURL) "")
+  ) -}}
+{{- end -}}
 {{- with $acadPage -}}
   {{- $nodes = $nodes | append (dict
-    "id" "luz-academic"
+    "id" "academic"
     "kind" "academic"
-    "model" "lectern"
+    "model" "crystal-blue"
     "title" .Title
     "subtitle" site.Params.rolePrimary
-    "badge" "LUZ · Docencia"
+    "badge" "Académico"
+    "summary" .Params.lead
+    "bodyHtml" (.Content | string)
+    "url" .RelPermalink
+    "subItemsTitle" (i18n "talksTitle")
+    "subItems" $talkItems
+  ) -}}
+{{- end -}}
+
+{{- /* 3. Profesional — Cristal azul */ -}}
+{{- with $profPage -}}
+  {{- $nodes = $nodes | append (dict
+    "id" "professional"
+    "kind" "professional"
+    "model" "crystal-blue"
+    "title" .Title
+    "subtitle" site.Params.jobSecondary
+    "badge" "Profesional"
     "summary" .Params.lead
     "bodyHtml" (.Content | string)
     "url" .RelPermalink
   ) -}}
 {{- end -}}
 
-{{- /* 3. Talks (Marp & Quarto) */ -}}
-{{- range $talks.ByDate.Reverse -}}
-  {{- $nodes = $nodes | append (dict
-    "id" (printf "talk-%s" .File.ContentBaseName)
-    "kind" "talk"
-    "model" "lectern"
+{{- /* 4. Proyectos (todo junto) — Mesa con libro flotante (lectern.glb) */ -}}
+{{- $projectItems := slice -}}
+{{- range $projects.ByWeight -}}
+  {{- $projectItems = $projectItems | append (dict
     "title" .Title
-    "subtitle" (printf "%s · %s (%s)" (.Params.event | default "") (.Params.year | default "") (.Params.format | default ""))
-    "badge" (printf "%s · %s" (.Params.year | default "2026") (.Params.format | default "Talk"))
+    "subtitle" (printf "%s%s" (.Params.role | default "") (cond (ne (.Params.period | default "") "") (printf " · %s" .Params.period) ""))
     "summary" .Summary
-    "bodyHtml" (.Content | string)
+    "image" (cond (ne (.Params.image | default "") "") (.Params.image | relURL) "")
+    "stack" (.Params.stack | default (slice))
     "url" .RelPermalink
-    "slidesHtml" (cond (ne (.Params.slides_html | default "") "") (.Params.slides_html | relURL) "")
-    "slidesPdf" (cond (ne (.Params.slides_pdf | default "") "") (.Params.slides_pdf | relURL) "")
-    "videoUrl" (.Params.video_url | default "")
-    "repoUrl" (.Params.repo_url | default "")
+    "externalUrl" (.Params.externalUrl | default "")
+    "externalLabel" (.Params.externalLabel | default "")
+    "videoUrl" (.Params.videoUrl | default "")
+    "repoUrl" (.Params.repoUrl | default "")
   ) -}}
 {{- end -}}
-
-{{- /* 4. Featured / Priority Games & Projects as Chests */ -}}
-{{- range $projects.ByWeight -}}
-  {{- if or .Params.featured (le .Weight 50) -}}
-    {{- $nodes = $nodes | append (dict
-      "id" (printf "proj-%s" .File.ContentBaseName)
-      "kind" "chest"
-      "category" (.Params.category | default "game")
-      "model" "chest"
-      "title" .Title
-      "subtitle" (printf "%s%s" (.Params.role | default "") (cond (ne (.Params.period | default "") "") (printf " · %s" .Params.period) ""))
-      "badge" (cond (eq (.Params.category | default "game") "game") "Game Dev" "Web Dev")
-      "summary" .Summary
-      "bodyHtml" (.Content | string)
-      "image" (cond (ne (.Params.image | default "") "") (.Params.image | relURL) "")
-      "stack" (.Params.stack | default (slice))
-      "url" .RelPermalink
-      "externalUrl" (.Params.externalUrl | default "")
-      "externalLabel" (.Params.externalLabel | default "")
-      "videoUrl" (.Params.videoUrl | default "")
-      "repoUrl" (.Params.repoUrl | default "")
-    ) -}}
-  {{- end -}}
+{{- with $projPage -}}
+  {{- $nodes = $nodes | append (dict
+    "id" "projects"
+    "kind" "projects"
+    "model" "lectern"
+    "title" .Title
+    "subtitle" (printf "%d %s" (len $projectItems) (cond (eq site.Language.Lang "es") "proyectos" "projects"))
+    "badge" (cond (eq site.Language.Lang "es") "Proyectos" "Projects")
+    "summary" .Params.lead
+    "bodyHtml" (.Content | string)
+    "url" .RelPermalink
+    "subItemsTitle" .Title
+    "subItems" $projectItems
+  ) -}}
 {{- end -}}
 
 {{- dict

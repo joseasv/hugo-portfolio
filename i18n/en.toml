@@ -100,6 +100,9 @@ other = "Turn 180°"
 [toggleMap]
 other = "Map"
 
+[itemsRevealed]
+other = "New objects have appeared on the map"
+
 [discoveredLabel]
 other = "Explored"
 

@@ -19,6 +19,7 @@
     data-i18n-download-cv="{{ i18n "downloadCvFull" }}"
     data-i18n-job-main="{{ i18n "jobMainLabel" }}"
     data-i18n-job-sub="{{ i18n "jobSubLabel" }}"
+    data-i18n-revealed="{{ i18n "itemsRevealed" }}"
   >
     <!-- Fullscreen 3D Viewport (Desktop & Mobile) -->
     <section class="stage-pane">
@@ -38,6 +39,10 @@
         <span class="prompt-key">▶</span>
         <span id="interact-prompt-label">{{ i18n "interactPrompt" }}</span>
       </button>
+
+      <div id="reveal-toast" class="reveal-toast" role="status" aria-live="polite" hidden>
+        {{ i18n "itemsRevealed" }}
+      </div>
     </section>
 
     <!-- Floating Bottom Controls: Automap (left) + Minimal Curved D-Pad (right) -->
@@ -115,7 +120,8 @@
     <p>{{ .Params.heroLead }}</p>
     <nav aria-label="SEO Index">
       <a href="{{ "academic" | relLangURL }}">{{ i18n "talksTitle" }}</a>
-      <a href="{{ "projects" | relLangURL }}">{{ i18n "filterGames" }}</a>
+      <a href="{{ "professional" | relLangURL }}">Professional</a>
+      <a href="{{ "projects" | relLangURL }}">{{ i18n "filterAll" }}</a>
       <a href="{{ "cv" | relLangURL }}">CV</a>
       <a href="{{ .Site.Params.cvPdf | relURL }}">{{ i18n "downloadCvFull" }}</a>
       <a href="{{ "contact" | relLangURL }}">Contact</a>

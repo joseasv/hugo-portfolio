@@ -48,7 +48,7 @@ export class GrafoMallaLaberinto {
     //this.abrirSala(3);
 
     // Sin tomar en cuenta el vertice 0 agrega 3 huecos
-    this.agregarHuecos(3);
+    this.agregarHuecos(2);
   }
 
   agregarArista(v, w) {
@@ -70,15 +70,15 @@ export class GrafoMallaLaberinto {
   }
 
   abrirSala(tamano) {
-    if (tamano > this.filas || tamano > this.columnas) return;
-    const x0 = randInt(0, this.filas - tamano);
-    const y0 = randInt(0, this.columnas - tamano);
+    if (tamano > this.tam) return;
+    const x0 = randInt(0, this.tam - tamano);
+    const y0 = randInt(0, this.tam - tamano);
 
     for (let i = x0; i < x0 + tamano; i++) {
       for (let j = y0; j < y0 + tamano; j++) {
-        const v = i * this.columnas + j;
+        const v = i * this.tam + j;
         if (j < y0 + tamano - 1) this.agregarArista(v, v + 1);
-        if (i < x0 + tamano - 1) this.agregarArista(v, v + this.columnas);
+        if (i < x0 + tamano - 1) this.agregarArista(v, v + this.tam);
       }
     }
   }

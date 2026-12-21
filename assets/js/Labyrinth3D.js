@@ -121,17 +121,15 @@ export function generateLabyrinth(nodes = []) {
     }
   }
 
-  // Asignar nodos de Hugo (CV, Academia/Charlas, Cofres de Juegos)
+  // Asignar los 4 nodos principales:
+  // 1. cv (Cristal amarillo) cerca del inicio
+  // 2. academic (Cristal azul), professional (Cristal azul), projects (Mesa con libro flotante)
   const available = walkableCells.filter((c) => c !== startCell);
   const assignedCells = new Set();
 
   const cvNode = nodes.find((n) => n.kind === 'cv');
-  const academicNodes = nodes.filter((n) => n.kind === 'academic' || n.kind === 'talk');
-  const gameNodes = nodes.filter(
-    (n) => n.kind !== 'cv' && n.kind !== 'academic' && n.kind !== 'talk',
-  );
+  const otherNodes = nodes.filter((n) => n.kind !== 'cv');
 
-  // 1. CV Shrine cerca de la entrada (menor distancia BFS)
   if (cvNode) {
     const byNear = [...available].sort((a, b) => a.dist - b.dist);
     if (byNear.length > 0) {
@@ -140,33 +138,18 @@ export function generateLabyrinth(nodes = []) {
     }
   }
 
-  // 2. Academia y charlas 2026 preferiblemente en salas abiertas / patios
-  const academicSpots = available
+  // Repartir los otros 3 objetos en celdas distintas (priorizando salas abiertas y zonas alejadas)
+  const remainingSpots = available
     .filter((c) => !assignedCells.has(c))
     .sort((a, b) => {
       if (a.courtyard !== b.courtyard) return a.courtyard ? -1 : 1;
-      return b.degree - a.degree || a.dist - b.dist;
+      return b.dist - a.dist || b.degree - a.degree;
     });
 
-  academicNodes.forEach((node, idx) => {
-    if (idx < academicSpots.length) {
-      academicSpots[idx].node = node;
-      assignedCells.add(academicSpots[idx]);
-    }
-  });
-
-  // 3. Cofres de juegos preferiblemente en callejones sin salida (grado 1) y alas lejanas
-  const chestSpots = available
-    .filter((c) => !assignedCells.has(c))
-    .sort((a, b) => {
-      if (a.degree !== b.degree) return a.degree - b.degree;
-      return b.dist - a.dist;
-    });
-
-  gameNodes.forEach((node, idx) => {
-    if (idx < chestSpots.length) {
-      chestSpots[idx].node = node;
-      assignedCells.add(chestSpots[idx]);
+  otherNodes.forEach((node, idx) => {
+    if (idx < remainingSpots.length) {
+      remainingSpots[idx].node = node;
+      assignedCells.add(remainingSpots[idx]);
     }
   });
 

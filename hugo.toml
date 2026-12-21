@@ -51,6 +51,10 @@ enableEmoji = false
         pageRef = "/academic"
         weight = 20
       [[languages.es.menus.main]]
+        name = "Profesional"
+        pageRef = "/professional"
+        weight = 25
+      [[languages.es.menus.main]]
         name = "Proyectos"
         pageRef = "/projects"
         weight = 30
@@ -85,6 +89,10 @@ enableEmoji = false
         name = "Academic"
         pageRef = "/academic"
         weight = 20
+      [[languages.en.menus.main]]
+        name = "Professional"
+        pageRef = "/professional"
+        weight = 25
       [[languages.en.menus.main]]
         name = "Projects"
         pageRef = "/projects"

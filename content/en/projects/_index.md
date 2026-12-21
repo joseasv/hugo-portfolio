@@ -1,4 +1,4 @@
 ---
-title: "Games & Projects"
-lead: "Game programming, gameplay systems, RPG prototypes, and web engineering projects."
+title: "Projects"
+lead: "Personal, non-professional projects: prototypes, games, and tools built to learn, experiment, and explore ideas."
 ---

@@ -25,6 +25,7 @@ async function initDungeonApp(app) {
   const closeDrawerBtn = document.getElementById('close-chronicle');
   const openIndexBtn = document.getElementById('open-index-btn');
   const touchHintEl = document.getElementById('touch-hint');
+  const revealToastEl = document.getElementById('reveal-toast');
 
   const i18n = {
     openPrompt: app.dataset.i18nOpen || 'Open',
@@ -65,6 +66,32 @@ async function initDungeonApp(app) {
   let maze = null;
   let sceneHandle = null;
   let isClassicMode = localStorage.getItem('render-mode') === 'classic';
+  let itemsRevealed = false;
+  let toastTimer = 0;
+
+  function isNodeVisible(node) {
+    return Boolean(node && (node.kind === 'cv' || itemsRevealed));
+  }
+
+  function showRevealToast() {
+    if (!revealToastEl) return;
+    revealToastEl.hidden = false;
+    revealToastEl.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      revealToastEl.classList.remove('is-visible');
+      revealToastEl.hidden = true;
+    }, 5000);
+  }
+
+  function revealSecondaryNodes() {
+    if (itemsRevealed) return;
+    itemsRevealed = true;
+    if (sceneHandle?.revealAll) sceneHandle.revealAll();
+    renderAutomap();
+    updatePrompt();
+    showRevealToast();
+  }
 
   const player = {
     x: 3,
@@ -188,8 +215,8 @@ async function initDungeonApp(app) {
           el.dataset.dir = String(player.dir);
         }
 
-        // Las localizaciones de eventos siempre están marcadas de antemano
-        if (cell.node) {
+        // Solo el cristal amarillo (CV) aparece al iniciar; los otros 3 se revelan al verlo
+        if (cell.node && isNodeVisible(cell.node)) {
           el.classList.add('has-node', `node-${cell.node.kind}`);
           if (cell.opened) el.classList.add('is-opened');
           el.title = cell.node.title;
@@ -199,7 +226,7 @@ async function initDungeonApp(app) {
         }
 
         el.addEventListener('click', () => {
-          warpToCell(cell, Boolean(cell.node));
+          warpToCell(cell, isNodeVisible(cell.node));
           if (mapDock && mobileMapToggle) {
             mapDock.classList.remove('is-mobile-open');
             mobileMapToggle.setAttribute('aria-expanded', 'false');
@@ -217,11 +244,11 @@ async function initDungeonApp(app) {
 
   function getTargetNodeCell() {
     const curr = maze.grid[player.z]?.[player.x];
-    if (curr?.node) return curr;
+    if (curr?.node && isNodeVisible(curr.node)) return curr;
     const d = DIRS[player.dir];
     if (curr && curr.openMask & d.bit) {
       const front = maze.grid[player.z + d.dz]?.[player.x + d.dx];
-      if (front?.node) return front;
+      if (front?.node && isNodeVisible(front.node)) return front;
     }
     return null;
   }
@@ -296,6 +323,64 @@ async function initDungeonApp(app) {
       `
         : '';
 
+    const subItemsHtml =
+      Array.isArray(node.subItems) && node.subItems.length
+        ? `
+          <div class="chronicle-subitems">
+            ${node.subItemsTitle ? `<h3 class="subitems-heading">${escapeHtml(node.subItemsTitle)}</h3>` : ''}
+            ${node.subItems
+              .map((item) => {
+                const itemActions = [];
+                if (item.externalUrl) {
+                  itemActions.push(
+                    `<a class="btn btn-sm btn-primary" href="${escapeAttr(item.externalUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.externalLabel || i18n.playGame)}</a>`,
+                  );
+                }
+                if (item.slidesHtml) {
+                  itemActions.push(
+                    `<a class="btn btn-sm btn-primary" href="${escapeAttr(item.slidesHtml)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i18n.slidesHtml)}</a>`,
+                  );
+                }
+                if (item.slidesPdf) {
+                  itemActions.push(
+                    `<a class="btn btn-sm" href="${escapeAttr(item.slidesPdf)}" download>${escapeHtml(i18n.slidesPdf)}</a>`,
+                  );
+                }
+                if (item.videoUrl) {
+                  itemActions.push(
+                    `<a class="btn btn-sm" href="${escapeAttr(item.videoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i18n.watchVideo)}</a>`,
+                  );
+                }
+                if (item.repoUrl) {
+                  itemActions.push(
+                    `<a class="btn btn-sm" href="${escapeAttr(item.repoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(i18n.viewRepo)}</a>`,
+                  );
+                }
+                if (item.url) {
+                  itemActions.push(
+                    `<a class="btn btn-sm" href="${escapeAttr(item.url)}">${escapeHtml(i18n.fullPage)} →</a>`,
+                  );
+                }
+                const itemStack =
+                  Array.isArray(item.stack) && item.stack.length
+                    ? `<div class="badge-row">${item.stack.map((s) => `<span class="badge">${escapeHtml(s)}</span>`).join('')}</div>`
+                    : '';
+                return `
+                  <article class="subitem-card">
+                    ${item.image ? `<img class="subitem-img" src="${escapeAttr(item.image)}" alt="${escapeAttr(item.title)}" loading="lazy">` : ''}
+                    <h4>${escapeHtml(item.title)}</h4>
+                    ${item.subtitle ? `<p class="subitem-sub">${escapeHtml(item.subtitle)}</p>` : ''}
+                    <p>${escapeHtml(item.summary || '')}</p>
+                    ${itemStack}
+                    <div class="chronicle-actions">${itemActions.join('')}</div>
+                  </article>
+                `;
+              })
+              .join('')}
+          </div>
+        `
+        : '';
+
     const dirItems = includeDirectory
       ? `<div class="quick-directory" id="modal-directory"></div>`
       : '';
@@ -310,6 +395,7 @@ async function initDungeonApp(app) {
       ${imgHtml}
       ${stackHtml}
       <div class="chronicle-prose">${node.bodyHtml || `<p>${escapeHtml(node.summary || '')}</p>`}</div>
+      ${subItemsHtml}
       <div class="chronicle-actions">${actions.join('')}</div>
       ${dirItems}
     `;
@@ -318,7 +404,7 @@ async function initDungeonApp(app) {
       const dirEl = document.getElementById('modal-directory');
       if (dirEl && maze) {
         for (const cell of maze.walkableCells) {
-          if (!cell.node) continue;
+          if (!cell.node || !isNodeVisible(cell.node)) continue;
           const n = cell.node;
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -337,11 +423,15 @@ async function initDungeonApp(app) {
   }
 
   function openCell(cell) {
-    if (!cell?.node) return;
+    if (!cell?.node || !isNodeVisible(cell.node)) return;
     cell.opened = true;
     cell.visited = true;
     renderChronicle(cell.node, false);
-    renderAutomap();
+    if (cell.node.kind === 'cv') {
+      revealSecondaryNodes();
+    } else {
+      renderAutomap();
+    }
   }
 
   function warpToCell(cell, shouldOpen = false) {
@@ -392,6 +482,12 @@ async function initDungeonApp(app) {
     while (scene.children.length > 0) {
       scene.remove(scene.children[0]);
     }
+    itemsRevealed = false;
+    if (revealToastEl) {
+      clearTimeout(toastTimer);
+      revealToastEl.classList.remove('is-visible');
+      revealToastEl.hidden = true;
+    }
     maze = generateLabyrinth(data.nodes);
     player.x = maze.start.x;
     player.z = maze.start.z;
@@ -433,7 +529,10 @@ async function initDungeonApp(app) {
         return;
       }
       const cvNode = data.nodes.find((n) => n.kind === 'cv') || data.nodes[0];
-      if (cvNode) renderChronicle(cvNode, true);
+      if (cvNode) {
+        renderChronicle(cvNode, true);
+        revealSecondaryNodes();
+      }
     });
   }
 
@@ -499,7 +598,7 @@ async function initDungeonApp(app) {
     pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
 
-    const targets = sceneHandle.interactives.map((i) => i.hitMesh);
+    const targets = sceneHandle.interactives.filter((i) => i.revealed).map((i) => i.hitMesh);
     const hits = raycaster.intersectObjects(targets, false);
     if (hits.length > 0 && hits[0].distance < 10) {
       const cell = hits[0].object.userData.cell;
