@@ -1,12 +1,11 @@
 ---
 title: "Academia y Charlas"
-lead: "Docencia universitaria, coordinación académica de la Licenciatura en Computación en la Universidad del Zulia (LUZ) y ponencias técnicas."
 ---
 
-## Rol Institucional
+## Rol institucional
 
-- **Profesor Universitario** (2014 – Presente) — Departamento de Computación, Facultad Experimental de Ciencias, Universidad del Zulia (LUZ), Maracaibo, Venezuela.
-- **Coordinador Académico** — Licenciatura en Computación, Universidad del Zulia.
+- **Profesor Universitario** (Octubre 2014 – Presente) — Programa de Computación, Facultad Experimental de Ciencias, Universidad del Zulia (LUZ), Maracaibo, Venezuela.
+- **Coordinador Académico** — Programa de Computación, Facultad Experimental de Ciencias, Universidad del Zulia (LUZ), Maracaibo, Venezuela
 
 ## Cátedras y áreas de enseñanza
 

@@ -130,9 +130,6 @@ other = "Habilidades Técnicas"
 [formatLabel]
 other = "Formato"
 
-[builtWith]
-other = "Hugo · Portafolio One-Page"
-
 [navHome]
 other = "Inicio"
 
@@ -176,7 +173,7 @@ other = "Tesis resaltantes"
 other = "Charlas y ponencias"
 
 [sectionProjects]
-other = "Proyectos seleccionados"
+other = "Proyectos"
 
 [projectsLead]
 other = "Cinco proyectos personales: tres repositorios, un video y un juego jugable en itch.io."

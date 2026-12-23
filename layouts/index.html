@@ -54,7 +54,6 @@
   <section id="profesional" class="page-section section-profesional">
     <div class="one-page-inner">
       <header class="section-head">
-        <span class="section-kicker">01 / {{ i18n "navProfessional" }}</span>
         <h2>{{ i18n "experienceTitle" }}</h2>
         {{- with $professional.Params.lead }}<p class="section-lead">{{ . }}</p>{{ end }}
       </header>
@@ -68,8 +67,7 @@
   <section id="academia" class="page-section section-academia">
     <div class="one-page-inner">
       <header class="section-head">
-        <span class="section-kicker">02 / {{ i18n "navAcademia" }}</span>
-        <h2>{{ i18n "navAcademia" }}</h2>
+        <h2>{{ $academic.Title }}</h2>
         {{- with $academic.Params.lead }}<p class="section-lead">{{ . }}</p>{{ end }}
       </header>
       <div class="prose one-page-prose">
@@ -90,6 +88,9 @@
                   <h4><a href="{{ $talk.RelPermalink }}">{{ $talk.Title }}</a></h4>
                   {{- with $talk.Params.event }}
                     <p class="card-meta">{{ . }}{{ with $talk.Params.location }} · {{ . }}{{ end }}</p>
+                  {{- end }}
+                  {{- with $talk.Params.summary }}
+                    <p class="talk-row-summary">{{ . }}</p>
                   {{- end }}
                 </div>
                 <div class="talk-row-actions">
@@ -113,7 +114,6 @@
   <section id="proyectos" class="page-section section-proyectos">
     <div class="one-page-inner">
       <header class="section-head">
-        <span class="section-kicker">03 / {{ i18n "navProyectos" }}</span>
         <h2>{{ i18n "sectionProjects" }}</h2>
         <p class="section-lead">{{ i18n "projectsLead" }}</p>
       </header>
