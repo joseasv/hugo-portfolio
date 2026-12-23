@@ -20,3 +20,8 @@ lead: "Docencia universitaria, coordinación académica de la Licenciatura en Co
 - **Inteligencia artificial para Tetris empleando el método Monte Carlo**: Análisis y propuesta de una variación del método de MonteCarlo para la IA de un oponente controlado por la computadora en un juego de Tetris. Se usó el juego Nullpomino para probar las variantes.
 - **Comparación de las arquitecturas AoS (Fat Struct) vs. SOA nativo de Odin vs. ECS por Arquetipos**
 - **Sistema de información para empredimiento de dropshipping de alimentos**
+
+## Cursos y formación externa
+
+- **Python para IA** (Iniciativa CYTI, desde el 21 de abril de 2026 · 6 semanas): dos clases síncronas a distancia por semana con una tarea semanal. Temas: introducción a Python, NumPy, Matplotlib, Pandas y SciPy. [Publicación promocional](https://www.instagram.com/p/DWTnBDRgGZq/).
+- **Desarrollo de Juegos con Odin y Raylib**: curso enfocado en el género de plataformas usando el lenguaje Odin y la librería Raylib. Actualmente estoy creando el contenido.

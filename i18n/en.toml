@@ -131,4 +131,55 @@ other = "Technical Skills"
 other = "Format"
 
 [builtWith]
-other = "Hugo + Three.js · 3D Labyrinth & Classic Mode"
+other = "Hugo · One-Page Portfolio"
+
+[navHome]
+other = "Home"
+
+[navProfessional]
+other = "Professional"
+
+[navAcademia]
+other = "Academic"
+
+[navProyectos]
+other = "Projects"
+
+[heroDemoPhrase]
+other = "graph applications and computer graphics"
+
+[heroDemoHint]
+other = "3D Demo"
+
+[demo3dTitle]
+other = "3D Demo · Labyrinth"
+
+[backToPortfolio]
+other = "Back to portfolio"
+
+[techTagsTitle]
+other = "Technologies"
+
+[socialTitle]
+other = "Social & contact"
+
+[sectionIntro]
+other = "Overview"
+
+[sectionCourses]
+other = "Courses & external training"
+
+[sectionTheses]
+other = "Notable theses"
+
+[sectionTalks]
+other = "Talks & presentations"
+
+[sectionProjects]
+other = "Selected projects"
+
+[projectsLead]
+other = "Five personal projects: three repositories, one video, and a playable game on itch.io."
+
+[courseInProgress]
+other = "Content in progress"

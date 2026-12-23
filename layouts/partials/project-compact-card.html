@@ -1,0 +1,37 @@
+{{- $project := . -}}
+<article class="compact-card">
+  {{- with $project.Params.image }}
+    <a class="compact-thumb" href="{{ $project.RelPermalink }}" aria-label="{{ $project.Title }}">
+      <img src="{{ . | relURL }}" alt="{{ $project.Params.imageAlt | default $project.Title }}" loading="lazy" decoding="async">
+    </a>
+  {{- end }}
+  <div class="compact-body">
+    <div class="badge-row">
+      {{- if eq $project.Params.category "game" }}
+        <span class="badge badge-game">Game Dev</span>
+      {{- else }}
+        <span class="badge badge-accent">Web Dev</span>
+      {{- end }}
+      {{- with $project.Params.role }}<span class="badge">{{ . }}</span>{{ end }}
+    </div>
+    <h3><a href="{{ $project.RelPermalink }}">{{ $project.Title }}</a></h3>
+    <p>{{ $project.Summary }}</p>
+    {{- with $project.Params.stack }}
+      <div class="badge-row compact-stack">
+        {{- range first 3 . }}<span class="badge">{{ . }}</span>{{ end }}
+      </div>
+    {{- end }}
+    <div class="compact-actions">
+      {{- with $project.Params.externalUrl }}
+        <a class="btn btn-sm btn-primary" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ $project.Params.externalLabel | default (i18n "playGame") }}</a>
+      {{- end }}
+      {{- with $project.Params.videoUrl }}
+        <a class="btn btn-sm btn-primary" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ i18n "watchVideo" }}</a>
+      {{- end }}
+      {{- with $project.Params.repoUrl }}
+        <a class="btn btn-sm" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ i18n "viewRepo" }}</a>
+      {{- end }}
+      <a class="compact-detail-link" href="{{ $project.RelPermalink }}">{{ i18n "openFullPage" }} →</a>
+    </div>
+  </div>
+</article>

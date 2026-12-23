@@ -25,25 +25,21 @@
       </button>
 
       <ul id="site-menu" class="site-menu" popover="auto">
-        {{- $current := . -}}
         {{- range .Site.Menus.main }}
-          {{- $active := or ($current.IsMenuCurrent "main" .) ($current.HasMenuCurrent "main" .) -}}
+          {{- $anchor := .Params.anchor -}}
+          {{- $href := cond $.IsHome (printf "#%s" $anchor) (printf "%s#%s" ("/" | relLangURL) $anchor) -}}
           <li>
-            <a href="{{ .URL }}"{{ if $active }} aria-current="page"{{ end }}>{{ .Name }}</a>
+            <a href="{{ $href }}" data-nav-anchor="{{ $anchor }}">{{ .Name }}</a>
           </li>
         {{- end }}
       </ul>
     </nav>
 
     <div class="header-actions">
-      {{- if .IsHome }}
-        <button
-          id="mode-toggle"
-          class="hud-btn hud-btn-mode"
-          type="button"
-          aria-pressed="false"
-          aria-label="{{ i18n "modeToggleAria" }}"
-        >{{ i18n "modeClassic" }}</button>
+      {{- if eq .Section "demo3d" }}
+        <a class="hud-btn hud-btn-ghost" href="{{ "/" | relLangURL }}">
+          <span>← {{ i18n "backToPortfolio" }}</span>
+        </a>
       {{- end }}
 
       {{- range .Translations }}

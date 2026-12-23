@@ -1,0 +1,8 @@
+{{ define "main" }}
+<script>
+  try { localStorage.removeItem('render-mode'); } catch {}
+</script>
+<main id="main" class="explorer-shell">
+  {{ partial "labyrinth.html" . }}
+</main>
+{{ end }}

@@ -27,7 +27,9 @@
         if (hasPopover) {
           menu.setAttribute('popover', 'auto');
           if (wasOpen) {
-            try { menu.showPopover(); } catch {}
+            try {
+              menu.showPopover();
+            } catch {}
           }
         }
       }
@@ -47,4 +49,51 @@
     ro.observe(menu);
     updateNavLayout();
   }
+})();
+
+(() => {
+  const links = [...document.querySelectorAll('.site-menu [data-nav-anchor]')];
+  if (!links.length) return;
+
+  const sections = links
+    .map((link) => document.getElementById(link.dataset.navAnchor))
+    .filter(Boolean);
+  if (sections.length !== links.length) return;
+
+  const setActive = (id) => {
+    links.forEach((link) => {
+      const active = link.dataset.navAnchor === id;
+      link.classList.toggle('is-active-section', active);
+      if (active) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  };
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActive(visible.target.id);
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: [0, 0.1, 0.25, 0.5] },
+    );
+    sections.forEach((section) => observer.observe(section));
+  }
+
+  const menu = document.getElementById('site-menu');
+  links.forEach((link) => {
+    link.addEventListener('click', () => {
+      setActive(link.dataset.navAnchor);
+      if (menu?.matches(':popover-open')) menu.hidePopover();
+      menu?.classList.remove('is-fallback-open');
+    });
+  });
+
+  document.querySelectorAll('.hud-btn-lang').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (window.location.hash && !link.hash) link.href += window.location.hash;
+    });
+  });
 })();

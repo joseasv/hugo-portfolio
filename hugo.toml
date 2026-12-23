@@ -35,7 +35,7 @@ enableEmoji = false
     weight = 1
     title = "Prof. José Sánchez — Computación LUZ & Game Programmer"
     [languages.es.params]
-      description = "Portafolio interactivo 3D de José Sánchez: Profesor de la Licenciatura en Computación y Coordinador Académico (LUZ), programador de videojuegos (One Fenix Down, Cocos Creator) y desarrollador de software."
+      description = "Portafolio de José Sánchez: Profesor de la Licenciatura en Computación y Coordinador Académico (LUZ), programador de videojuegos (One Fenix Down, Cocos Creator) y desarrollador de software."
       cvPdf = "/cv/jose-sanchez-cv-es.pdf"
       rolePrimary = "Prof. Computación & Coord. Académico · LUZ"
       roleSecondary = "Game Programmer"
@@ -43,29 +43,25 @@ enableEmoji = false
       jobSecondary = "Gameplay & Systems Programmer"
     [languages.es.menus]
       [[languages.es.menus.main]]
-        name = "Explorar 3D"
-        pageRef = "/"
+        name = "Inicio"
+        url = "/#inicio"
         weight = 10
-      [[languages.es.menus.main]]
-        name = "Academia"
-        pageRef = "/academic"
-        weight = 20
+        params = { anchor = "inicio" }
       [[languages.es.menus.main]]
         name = "Profesional"
-        pageRef = "/professional"
-        weight = 25
+        url = "/#profesional"
+        weight = 20
+        params = { anchor = "profesional" }
+      [[languages.es.menus.main]]
+        name = "Academia"
+        url = "/#academia"
+        weight = 30
+        params = { anchor = "academia" }
       [[languages.es.menus.main]]
         name = "Proyectos"
-        pageRef = "/projects"
-        weight = 30
-      [[languages.es.menus.main]]
-        name = "CV"
-        pageRef = "/cv"
+        url = "/#proyectos"
         weight = 40
-      [[languages.es.menus.main]]
-        name = "Contacto"
-        pageRef = "/contact"
-        weight = 50
+        params = { anchor = "proyectos" }
 
   [languages.en]
     label = "EN"
@@ -74,7 +70,7 @@ enableEmoji = false
     weight = 2
     title = "Prof. José Sánchez — CS Professor LUZ & Game Programmer"
     [languages.en.params]
-      description = "Interactive 3D portfolio of José Sánchez: Computer Science Professor and Academic Coordinator at Universidad del Zulia (LUZ), game programmer (One Fenix Down, Cocos Creator), and software developer."
+      description = "Portfolio of José Sánchez: Computer Science Professor and Academic Coordinator at Universidad del Zulia (LUZ), game programmer (One Fenix Down, Cocos Creator), and software developer."
       cvPdf = "/cv/jose-sanchez-cv-en.pdf"
       rolePrimary = "CS Professor & Academic Coord. · LUZ"
       roleSecondary = "Game Programmer"
@@ -82,26 +78,22 @@ enableEmoji = false
       jobSecondary = "Gameplay & Systems Programmer"
     [languages.en.menus]
       [[languages.en.menus.main]]
-        name = "Explore 3D"
-        pageRef = "/"
+        name = "Home"
+        url = "/#inicio"
         weight = 10
-      [[languages.en.menus.main]]
-        name = "Academic"
-        pageRef = "/academic"
-        weight = 20
+        params = { anchor = "inicio" }
       [[languages.en.menus.main]]
         name = "Professional"
-        pageRef = "/professional"
-        weight = 25
+        url = "/#profesional"
+        weight = 20
+        params = { anchor = "profesional" }
+      [[languages.en.menus.main]]
+        name = "Academic"
+        url = "/#academia"
+        weight = 30
+        params = { anchor = "academia" }
       [[languages.en.menus.main]]
         name = "Projects"
-        pageRef = "/projects"
-        weight = 30
-      [[languages.en.menus.main]]
-        name = "CV"
-        pageRef = "/cv"
+        url = "/#proyectos"
         weight = 40
-      [[languages.en.menus.main]]
-        name = "Contact"
-        pageRef = "/contact"
-        weight = 50
+        params = { anchor = "proyectos" }

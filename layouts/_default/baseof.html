@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ .Site.Language.Locale | default .Site.Language.Lang }}" data-render-mode="daylight">
+<html lang="{{ .Site.Language.Locale | default .Site.Language.Lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,27 +9,20 @@
   {{- range .AllTranslations }}
   <link rel="alternate" hreflang="{{ .Language.Lang }}" href="{{ .Permalink }}">
   {{- end }}
-  <script>
-    try {
-      if (localStorage.getItem("render-mode") === "classic") {
-        document.documentElement.dataset.renderMode = "classic";
-      }
-    } catch {}
-  </script>
   {{- $css := resources.Get "css/main.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
   {{ partial "schema.html" . }}
 </head>
-<body class="{{ if .IsHome }}is-explorer-page{{ else }}is-content-page{{ end }}">
+<body class="{{ if .IsHome }}is-one-page{{ else if eq .Section "demo3d" }}is-explorer-page{{ else }}is-content-page{{ end }}">
   <a class="skip-link" href="#main">{{ i18n "skipToContent" }}</a>
   {{ partial "header.html" . }}
   {{ block "main" . }}{{ end }}
-  {{- if not .IsHome }}
+  {{- if not (or .IsHome (eq .Section "demo3d")) }}
     {{ partial "footer.html" . }}
   {{- end }}
   {{- $siteJs := resources.Get "js/site.js" | minify | fingerprint }}
   <script src="{{ $siteJs.RelPermalink }}" integrity="{{ $siteJs.Data.Integrity }}" defer></script>
-  {{- if .IsHome }}
+  {{- if eq .Section "demo3d" }}
     {{- $bundle := resources.Get "js/main.js" | js.Build (dict "minify" true "target" "es2022") | fingerprint }}
     <script type="module" src="{{ $bundle.RelPermalink }}" integrity="{{ $bundle.Data.Integrity }}"></script>
   {{- end }}
