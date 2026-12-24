@@ -4,6 +4,7 @@ defaultContentLanguage = "es"
 defaultContentLanguageInSubdir = false
 enableRobotsTXT = true
 enableEmoji = false
+relativeURLs = true
 
 [outputs]
   home = ["HTML", "RSS", "JSON"]

@@ -1,0 +1,10 @@
+{{- /* URL interna del index.json, resuelta desde la página demo3d del idioma correspondiente. */ -}}
+{{- $url := .url -}}
+{{- if and $url (hasPrefix $url "/") (not (hasPrefix $url "//")) -}}
+  {{- $basePath := strings.TrimSuffix "/" (urls.Parse site.BaseURL).Path -}}
+  {{- $path := strings.TrimPrefix $basePath $url -}}
+  {{- $path = strings.TrimPrefix "/" $path -}}
+  {{- printf "%s%s" (strings.Repeat .depth "../") $path -}}
+{{- else -}}
+  {{- $url -}}
+{{- end -}}

@@ -9,7 +9,7 @@ if (rootEl) {
 
 async function initDungeonApp(app) {
   const indexUrl = app.dataset.indexUrl;
-  const modelsBase = app.dataset.modelsBase;
+  const modelsBase = app.dataset.modelsUrl;
   const canvasWrap = document.getElementById('viewport-3d');
   const automapEl = document.getElementById('automap-grid');
   const mapDock = document.getElementById('map-dock');

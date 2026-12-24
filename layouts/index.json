@@ -1,3 +1,5 @@
+{{- $depth := cond (eq site.Language.Lang "es") 1 2 -}}
+{{- $relCtx := dict "depth" $depth -}}
 {{- $cvPage := site.GetPage "/cv" -}}
 {{- $acadPage := site.GetPage "/academic" -}}
 {{- $profPage := site.GetPage "/professional" -}}
@@ -17,8 +19,8 @@
     "badge" "CV"
     "summary" .Params.lead
     "bodyHtml" (.Content | string)
-    "url" .RelPermalink
-    "pdfUrl" (site.Params.cvPdf | relURL)
+    "url" (partial "demo-relative-url.html" (merge $relCtx (dict "url" .RelPermalink)))
+    "pdfUrl" (partial "demo-relative-url.html" (merge $relCtx (dict "url" (site.Params.cvPdf | relURL))))
   ) -}}
 {{- end -}}
 
@@ -29,9 +31,9 @@
     "title" .Title
     "subtitle" (printf "%s · %s (%s)" (.Params.event | default "") (.Params.year | default "") (.Params.format | default ""))
     "summary" .Summary
-    "url" .RelPermalink
-    "slidesHtml" (cond (ne (.Params.slides_html | default "") "") (.Params.slides_html | relURL) "")
-    "slidesPdf" (cond (ne (.Params.slides_pdf | default "") "") (.Params.slides_pdf | relURL) "")
+    "url" (partial "demo-relative-url.html" (merge $relCtx (dict "url" .RelPermalink)))
+    "slidesHtml" (cond (ne (.Params.slides_html | default "") "") (partial "demo-relative-url.html" (merge $relCtx (dict "url" (.Params.slides_html | relURL)))) "")
+    "slidesPdf" (cond (ne (.Params.slides_pdf | default "") "") (partial "demo-relative-url.html" (merge $relCtx (dict "url" (.Params.slides_pdf | relURL)))) "")
   ) -}}
 {{- end -}}
 {{- with $acadPage -}}
@@ -44,7 +46,7 @@
     "badge" "Académico"
     "summary" .Params.lead
     "bodyHtml" (.Content | string)
-    "url" .RelPermalink
+    "url" (partial "demo-relative-url.html" (merge $relCtx (dict "url" .RelPermalink)))
     "subItemsTitle" (i18n "talksTitle")
     "subItems" $talkItems
   ) -}}
@@ -61,7 +63,7 @@
     "badge" "Profesional"
     "summary" .Params.lead
     "bodyHtml" (.Content | string)
-    "url" .RelPermalink
+    "url" (partial "demo-relative-url.html" (merge $relCtx (dict "url" .RelPermalink)))
   ) -}}
 {{- end -}}
 
@@ -72,9 +74,9 @@
     "title" .Title
     "subtitle" (printf "%s%s" (.Params.role | default "") (cond (ne (.Params.period | default "") "") (printf " · %s" .Params.period) ""))
     "summary" .Summary
-    "image" (cond (ne (.Params.image | default "") "") (.Params.image | relURL) "")
+    "image" (cond (ne (.Params.image | default "") "") (partial "demo-relative-url.html" (merge $relCtx (dict "url" (.Params.image | relURL)))) "")
     "stack" (.Params.stack | default (slice))
-    "url" .RelPermalink
+    "url" (partial "demo-relative-url.html" (merge $relCtx (dict "url" .RelPermalink)))
     "externalUrl" (.Params.externalUrl | default "")
     "externalLabel" (.Params.externalLabel | default "")
     "videoUrl" (.Params.videoUrl | default "")
@@ -91,7 +93,7 @@
     "badge" (cond (eq site.Language.Lang "es") "Proyectos" "Projects")
     "summary" .Params.lead
     "bodyHtml" (.Content | string)
-    "url" .RelPermalink
+    "url" (partial "demo-relative-url.html" (merge $relCtx (dict "url" .RelPermalink)))
     "subItemsTitle" .Title
     "subItems" $projectItems
   ) -}}
@@ -102,6 +104,6 @@
   "author" site.Params.author
   "jobPrimary" site.Params.jobPrimary
   "jobSecondary" site.Params.jobSecondary
-  "cvPdf" (site.Params.cvPdf | relURL)
+  "cvPdf" (partial "demo-relative-url.html" (merge $relCtx (dict "url" (site.Params.cvPdf | relURL))))
   "nodes" $nodes
 | jsonify -}}
