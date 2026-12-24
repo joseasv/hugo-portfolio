@@ -1,6 +1,5 @@
 ---
 title: "Academic & Talks"
-lead: "University teaching, Academic Coordination of the Computer Science Program at Universidad del Zulia (LUZ), and technical presentations."
 ---
 
 ## Institutional Role

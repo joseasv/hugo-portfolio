@@ -39,7 +39,7 @@
 ]
 
 #section("Perfil")
-Profesor universitario de la Licenciatura en Computación en la Universidad del Zulia (LUZ), actualmente Coordinador Académico, y programador generalista con especial enfoque en desarrollo de videojuegos. Experiencia en sistemas de juego, desarrollo web y de escritorio con Java (GWT, Jersey), Python (Django, FastAPI), PostgreSQL, JavaScript/TypeScript, React, Cocos Creator y Three.js.
+Profesor universitario de la Licenciatura en Computación en la Universidad del Zulia (LUZ), actualmente Coordinador Académico, y desarrollador independiente con especial enfoque en desarrollo de videojuegos. Experiencia en sistemas de juego, desarrollo web y de escritorio con Java (GWT, Jersey), Python (Django, FastAPI), PostgreSQL, JavaScript/TypeScript, React, Cocos Creator y Three.js.
 
 #section("Experiencia Profesional")
 

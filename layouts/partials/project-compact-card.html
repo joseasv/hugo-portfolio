@@ -1,9 +1,9 @@
 {{- $project := . -}}
 <article class="compact-card">
   {{- with $project.Params.image }}
-    <a class="compact-thumb" href="{{ $project.RelPermalink }}" aria-label="{{ $project.Title }}">
+    <div class="compact-thumb">
       <img src="{{ . | relURL }}" alt="{{ $project.Params.imageAlt | default $project.Title }}" loading="lazy" decoding="async">
-    </a>
+    </div>
   {{- end }}
   <div class="compact-body">
     <div class="badge-row">
@@ -14,7 +14,7 @@
       {{- end }}
       {{- with $project.Params.role }}<span class="badge">{{ . }}</span>{{ end }}
     </div>
-    <h3><a href="{{ $project.RelPermalink }}">{{ $project.Title }}</a></h3>
+    <h3>{{ $project.Title }}</h3>
     <p>{{ $project.Summary }}</p>
     {{- with $project.Params.stack }}
       <div class="badge-row compact-stack">

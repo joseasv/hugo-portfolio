@@ -5,8 +5,7 @@ event: "Experimental Gaming Zone 2026"
 location: "Universidad del Zulia (LUZ)"
 year: "2026"
 format: "Marp"
-slides_html: "" # Put static/slides/juegos-sin-motor.html and set "/slides/juegos-sin-motor.html"
-slides_pdf: ""  # Optional: "/slides/juegos-sin-motor.pdf"
+slides_pdf: "/slides/JS-DesarrollandoJuegosSinMotorDeJuegos.pdf"
 summary: "Talk on building games from scratch without commercial engines: main loop, rendering, input handling, and full ownership of game systems."
 ---
 

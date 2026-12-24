@@ -1,6 +1,5 @@
 ---
 title: "Professional Experience"
-lead: "Oil industry applications and video games."
 ---
 
 ## System Programmer — One Fenix Down
