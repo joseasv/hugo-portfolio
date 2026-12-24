@@ -141,6 +141,32 @@ a {
    Header HUD (Guaranteed to fit 360px+ screens without horizontal overflow)
    ========================================================================== */
 
+.tech-groups {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.tech-group {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+  font-size: 0.95rem;
+}
+
+.tech-group-label {
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+@media (max-width: 600px) {
+  .tech-group {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+}
+
 .site-header {
   position: sticky;
   inset-block-start: 0;
@@ -1414,9 +1440,13 @@ body.is-one-page {
 }
 
 .hero-section {
-  padding-block: clamp(4rem, 8vw, 6.5rem);
+  padding-block: clamp(2rem, 4vw, 3.25rem);
   background:
-    radial-gradient(circle at 82% 12%, color-mix(in srgb, var(--accent-soft) 85%, transparent), transparent 42%),
+    radial-gradient(
+      circle at 82% 12%,
+      color-mix(in srgb, var(--accent-soft) 85%, transparent),
+      transparent 42%
+    ),
     var(--bg);
 }
 
@@ -1670,7 +1700,9 @@ body.is-one-page {
   background: var(--bg-solid);
   box-shadow: var(--shadow);
   overflow: clip;
-  transition: border-color 180ms ease, transform 180ms ease;
+  transition:
+    border-color 180ms ease,
+    transform 180ms ease;
 
   &:hover {
     border-color: var(--accent);

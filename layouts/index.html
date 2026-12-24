@@ -41,11 +41,14 @@
 
       <div class="hero-tags-block">
         <span class="mini-label">{{ i18n "techTagsTitle" }}</span>
-        <div class="badge-row">
-          {{- range .Params.techTags }}
-            <span class="badge">{{ . }}</span>
-          {{- end }}
-        </div>
+        <div class="tech-groups">
+    {{- range .Params.techGroups }}
+      <div class="tech-group">
+        <span class="tech-group-label">{{ .label }}</span>
+        <span class="tech-group-items">{{ delimit .items " · " }}</span>
+      </div>
+    {{- end }}
+  </div>
       </div>
     </div>
   </section>

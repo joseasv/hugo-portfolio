@@ -21,17 +21,19 @@
         {{- range first 3 . }}<span class="badge">{{ . }}</span>{{ end }}
       </div>
     {{- end }}
-    <div class="compact-actions">
-      {{- with $project.Params.externalUrl }}
-        <a class="btn btn-sm btn-primary" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ $project.Params.externalLabel | default (i18n "playGame") }}</a>
-      {{- end }}
-      {{- with $project.Params.videoUrl }}
-        <a class="btn btn-sm btn-primary" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ i18n "watchVideo" }}</a>
-      {{- end }}
-      {{- with $project.Params.repoUrl }}
-        <a class="btn btn-sm" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ i18n "viewRepo" }}</a>
-      {{- end }}
-      <a class="compact-detail-link" href="{{ $project.RelPermalink }}">{{ i18n "openFullPage" }} →</a>
-    </div>
+    {{- $hasActions := or $project.Params.externalUrl $project.Params.videoUrl $project.Params.repoUrl -}}
+    {{- if $hasActions }}
+      <div class="compact-actions">
+        {{- with $project.Params.externalUrl }}
+          <a class="btn btn-sm btn-primary" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ $project.Params.externalLabel | default (i18n "playGame") }}</a>
+        {{- end }}
+        {{- with $project.Params.videoUrl }}
+          <a class="btn btn-sm btn-primary" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ i18n "watchVideo" }}</a>
+        {{- end }}
+        {{- with $project.Params.repoUrl }}
+          <a class="btn btn-sm" href="{{ . }}" target="_blank" rel="noopener noreferrer">{{ i18n "viewRepo" }}</a>
+        {{- end }}
+      </div>
+    {{- end }}
   </div>
 </article>
