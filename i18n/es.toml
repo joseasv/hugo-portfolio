@@ -37,9 +37,6 @@ other = "CV / Índice"
 [automapTitle]
 other = "Automapa"
 
-[regenMaze]
-other = "Nuevo laberinto"
-
 [interactPrompt]
 other = "Abrir / Inspeccionar"
 

@@ -1,0 +1,727 @@
+import * as THREE from 'three';
+import gsap from 'gsap';
+import { DIRS } from './Labyrinth3D.js';
+import { CELL_SIZE, WALL_HEIGHT } from './scene-builder.js';
+
+export const VIS_COLORS = {
+  bg: 0x0b1020,
+  edge: 0x2dd4bf, // cian / verde menta suave
+  vertex: 0xe0f2fe, // blanco / celeste claro
+  current: 0xfbbf24, // amarillo / ámbar
+  danger: 0xfb7185, // rojo / coral
+  hole: 0x334155, // gris apagado
+  floor: 0x1e293b,
+  wall: 0x334155,
+  wallEdge: 0x2dd4bf,
+};
+
+function edgeKey(a, b) {
+  return a < b ? `${a}-${b}` : `${b}-${a}`;
+}
+
+export class GraphMazeVisualizer {
+  constructor(scene, camera, maze, onStepChange) {
+    this.scene = scene;
+    this.camera = camera;
+    this.maze = maze;
+    this.onStepChange = onStepChange || (() => {});
+
+    this.rootGroup = new THREE.Group();
+    this.rootGroup.name = 'graph_visualizer_root';
+
+    const size = maze.size;
+    this.center = ((size - 1) * CELL_SIZE) / 2;
+    this.rootGroup.position.set(this.center, 0, this.center);
+
+    // Local content centered around (0, 0, 0) so tilting to/from 2D pivots cleanly
+    this.content = new THREE.Group();
+    this.content.position.set(-this.center, 0, -this.center);
+    this.rootGroup.add(this.content);
+
+    this.vertexMeshes = [];
+    this.edgeMeshes = new Map();
+    this.floorMeshes = [];
+    this.wallMeshes = [];
+    this.orbitAngle = 0.65;
+    this.orbitActive = false;
+    this.currentStep = 1;
+    this.isPlaying = false;
+    this.autoAdvance = false;
+    this.timeline = null;
+    this.lookTarget = new THREE.Vector3(this.center, 0, this.center);
+    this.disposed = false;
+
+    this._buildReusableObjects();
+    scene.add(this.rootGroup);
+    this.goToStep1(true);
+  }
+
+  _buildReusableObjects() {
+    const { size, grafo, grid } = this.maze;
+
+    // Shared geometries
+    const vertexGeo = new THREE.SphereGeometry(0.42, 16, 12);
+    const edgeGeo = new THREE.BoxGeometry(CELL_SIZE - 0.5, 0.14, 0.14);
+    const floorGeo = new THREE.BoxGeometry(CELL_SIZE - 0.08, 0.12, CELL_SIZE - 0.08);
+    const wallGeo = new THREE.BoxGeometry(CELL_SIZE, WALL_HEIGHT * 0.72, 0.28);
+    wallGeo.translate(0, (WALL_HEIGHT * 0.72) / 2, 0); // pivot at bottom so scale.y grows from floor
+
+    // 1. Vertices (one per grid cell)
+    for (let z = 0; z < size; z++) {
+      for (let x = 0; x < size; x++) {
+        const v = z * size + x;
+        const mat = new THREE.MeshStandardMaterial({
+          color: VIS_COLORS.vertex,
+          emissive: VIS_COLORS.vertex,
+          emissiveIntensity: 0.22,
+          roughness: 0.4,
+          metalness: 0.1,
+          transparent: true,
+          opacity: 1,
+        });
+        const mesh = new THREE.Mesh(vertexGeo, mat);
+        mesh.position.set(x * CELL_SIZE, 0.18, z * CELL_SIZE);
+        mesh.userData.v = v;
+        this.content.add(mesh);
+        this.vertexMeshes.push(mesh);
+      }
+    }
+
+    // 2. Edges (all initial grid edges)
+    for (let z = 0; z < size; z++) {
+      for (let x = 0; x < size; x++) {
+        const v = z * size + x;
+        const pairs = [];
+        if (x + 1 < size) pairs.push([x * CELL_SIZE + CELL_SIZE / 2, z * CELL_SIZE, 0, v + 1]);
+        if (z + 1 < size)
+          pairs.push([x * CELL_SIZE, z * CELL_SIZE + CELL_SIZE / 2, Math.PI / 2, v + size]);
+
+        for (const [ex, ez, rotY, w] of pairs) {
+          const mat = new THREE.MeshStandardMaterial({
+            color: VIS_COLORS.edge,
+            emissive: VIS_COLORS.edge,
+            emissiveIntensity: 0.35,
+            roughness: 0.35,
+            transparent: true,
+            opacity: 1,
+          });
+          const mesh = new THREE.Mesh(edgeGeo, mat);
+          mesh.position.set(ex, 0.12, ez);
+          mesh.rotation.y = rotY;
+          this.content.add(mesh);
+          this.edgeMeshes.set(edgeKey(v, w), mesh);
+        }
+      }
+    }
+
+    // 3. Floors (only on active/walkable vertices with degree > 0 or walkable)
+    for (let z = 0; z < size; z++) {
+      for (let x = 0; x < size; x++) {
+        const cell = grid[z][x];
+        if (!cell.isWalkable) continue;
+        const mat = new THREE.MeshStandardMaterial({
+          color: cell.courtyard ? 0x1e3a5f : VIS_COLORS.floor,
+          roughness: 0.85,
+          transparent: true,
+          opacity: 0,
+        });
+        const floor = new THREE.Mesh(floorGeo, mat);
+        floor.position.set(x * CELL_SIZE, -0.06, z * CELL_SIZE);
+        floor.scale.set(0.01, 1, 0.01);
+        this.content.add(floor);
+        this.floorMeshes.push(floor);
+
+        // 4. Walls (where there is NO edge)
+        for (let d = 0; d < 4; d++) {
+          if (cell.openMask & DIRS[d].bit) continue;
+          const wallMat = new THREE.MeshStandardMaterial({
+            color: VIS_COLORS.wall,
+            emissive: 0x0f172a,
+            roughness: 0.78,
+            metalness: 0.1,
+            transparent: true,
+            opacity: 0.92,
+          });
+          const wall = new THREE.Mesh(wallGeo, wallMat);
+          wall.position.set(
+            x * CELL_SIZE + DIRS[d].dx * (CELL_SIZE / 2),
+            0,
+            z * CELL_SIZE + DIRS[d].dz * (CELL_SIZE / 2),
+          );
+          wall.rotation.y = d === 1 || d === 3 ? Math.PI / 2 : 0;
+          wall.scale.set(1, 0, 1);
+
+          // Crisp architectural outline on each wall
+          const edges = new THREE.LineSegments(
+            new THREE.EdgesGeometry(wallGeo, 25),
+            new THREE.LineBasicMaterial({ color: VIS_COLORS.wallEdge, transparent: true, opacity: 0.45 }),
+          );
+          wall.add(edges);
+
+          this.content.add(wall);
+          this.wallMeshes.push(wall);
+        }
+      }
+    }
+
+    // Subtle dark-mode lighting for the visualizer
+    this.visLight = new THREE.Group();
+    this.visLight.add(new THREE.AmbientLight(0xcbd5e1, 0.95));
+    const key = new THREE.DirectionalLight(0xe0f2fe, 1.35);
+    key.position.set(12, 26, 14);
+    this.visLight.add(key);
+    this.scene.add(this.visLight);
+
+    // Keep reference for final state checks
+    this.finalAdy = grafo.ady;
+  }
+
+  _killTimeline() {
+    if (this.timeline) {
+      this.timeline.kill();
+      this.timeline = null;
+    }
+    gsap.killTweensOf(this.camera.position);
+    gsap.killTweensOf(this.lookTarget);
+    gsap.killTweensOf(this.rootGroup.rotation);
+    this.orbitActive = false;
+  }
+
+  _getCamera2DDist() {
+    const span = this.maze.size * CELL_SIZE;
+    return span * 1.18 + 4;
+  }
+
+  _setEdgeColor(mesh, hex) {
+    mesh.material.color.setHex(hex);
+    mesh.material.emissive.setHex(hex);
+  }
+
+  _setVertexColor(mesh, hex) {
+    mesh.material.color.setHex(hex);
+    mesh.material.emissive.setHex(hex);
+  }
+
+  _resetVisualState() {
+    for (const v of this.vertexMeshes) {
+      this._setVertexColor(v, VIS_COLORS.vertex);
+      v.material.opacity = 1;
+      v.material.emissiveIntensity = 0.22;
+      v.scale.setScalar(1);
+    }
+    for (const e of this.edgeMeshes.values()) {
+      this._setEdgeColor(e, VIS_COLORS.edge);
+      e.material.opacity = 1;
+      e.material.emissiveIntensity = 0.35;
+      e.scale.set(1, 1, 1);
+      e.visible = true;
+    }
+    for (const f of this.floorMeshes) {
+      f.material.opacity = 0;
+      f.scale.set(0.01, 1, 0.01);
+    }
+    for (const w of this.wallMeshes) {
+      w.scale.set(1, 0, 1);
+    }
+  }
+
+  _applyStepsInstant(filterFn) {
+    const { pasos } = this.maze.grafo;
+    for (const p of pasos) {
+      if (!filterFn(p)) continue;
+      if (p.tipo === 'eliminar_arista') {
+        const m = this.edgeMeshes.get(edgeKey(p.v, p.w));
+        if (m) {
+          m.material.opacity = 0;
+          m.visible = false;
+        }
+      } else if (p.tipo === 'agregar_arista') {
+        const m = this.edgeMeshes.get(edgeKey(p.v, p.w));
+        if (m) {
+          this._setEdgeColor(m, VIS_COLORS.edge);
+          m.material.opacity = 1;
+          m.scale.set(1, 1, 1);
+          m.visible = true;
+        }
+      } else if (p.tipo === 'hueco_confirmado') {
+        const vm = this.vertexMeshes[p.v];
+        if (vm) {
+          this._setVertexColor(vm, VIS_COLORS.hole);
+          vm.material.opacity = 0.18;
+          vm.material.emissiveIntensity = 0;
+          vm.scale.setScalar(0.55);
+        }
+        if (Array.isArray(p.vecinos)) {
+          for (const w of p.vecinos) {
+            const em = this.edgeMeshes.get(edgeKey(p.v, w));
+            if (em) {
+              em.material.opacity = 0;
+              em.visible = false;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  _applyFinalGraphState() {
+    this._resetVisualState();
+    this._applyStepsInstant(() => true);
+  }
+
+  goToStep1(autoSetCamera = true) {
+    this._killTimeline();
+    this.currentStep = 1;
+    this.isPlaying = false;
+    this.rootGroup.visible = true;
+    this.visLight.visible = true;
+    this.scene.background = new THREE.Color(VIS_COLORS.bg);
+    this.scene.fog = null;
+
+    this._resetVisualState();
+    this.rootGroup.rotation.set(Math.PI / 2, 0, 0); // upright 2D XY view facing +Z
+
+    if (autoSetCamera) {
+      const dist = this._getCamera2DDist();
+      this.camera.position.set(this.center, 0, this.center + dist);
+      this.lookTarget.set(this.center, 0, this.center);
+      this.camera.lookAt(this.lookTarget);
+    }
+
+    this.onStepChange(1, this.isPlaying);
+  }
+
+  playStep2DFS() {
+    this._killTimeline();
+    this.currentStep = 2;
+    this.isPlaying = true;
+    this.rootGroup.rotation.set(Math.PI / 2, 0, 0);
+    this._resetVisualState();
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        if (this.autoAdvance && !this.disposed) {
+          this.playStep3RoomsAndHoles();
+          return;
+        }
+        this.isPlaying = false;
+        this.onStepChange(2, false);
+      },
+    });
+    this.timeline = tl;
+
+    const dfsSteps = this.maze.grafo.pasos.filter(
+      (p) => p.tipo === 'visitar_vertice' || (p.tipo === 'eliminar_arista' && p.fase === 'dfs'),
+    );
+
+    const stepDur = Math.max(0.055, Math.min(0.14, 3.8 / Math.max(1, dfsSteps.length)));
+    let prevVertex = null;
+
+    for (const p of dfsSteps) {
+      if (p.tipo === 'visitar_vertice') {
+        const vm = this.vertexMeshes[p.v];
+        const prev = prevVertex;
+        tl.to(
+          vm.scale,
+          {
+            x: 1.38,
+            y: 1.38,
+            z: 1.38,
+            duration: stepDur,
+            onStart: () => {
+              if (prev && prev !== vm) {
+                this._setVertexColor(prev, VIS_COLORS.vertex);
+                prev.material.emissiveIntensity = 0.25;
+                gsap.to(prev.scale, { x: 1, y: 1, z: 1, duration: stepDur });
+              }
+              this._setVertexColor(vm, VIS_COLORS.current);
+              vm.material.emissiveIntensity = 0.9;
+            },
+          },
+          '>',
+        );
+        prevVertex = vm;
+      } else if (p.tipo === 'eliminar_arista') {
+        const em = this.edgeMeshes.get(edgeKey(p.v, p.w));
+        if (!em) continue;
+        tl.to(
+          em.material,
+          {
+            opacity: 0.95,
+            duration: stepDur * 0.55,
+            onStart: () => {
+              this._setEdgeColor(em, VIS_COLORS.danger);
+              em.material.emissiveIntensity = 0.95;
+            },
+          },
+          '>',
+        ).to(em.material, {
+          opacity: 0,
+          duration: stepDur * 0.85,
+          onComplete: () => {
+            em.visible = false;
+          },
+        });
+      }
+    }
+
+    if (prevVertex) {
+      tl.to(prevVertex.scale, {
+        x: 1,
+        y: 1,
+        z: 1,
+        duration: 0.25,
+        onComplete: () => {
+          this._setVertexColor(prevVertex, VIS_COLORS.vertex);
+          prevVertex.material.emissiveIntensity = 0.25;
+        },
+      });
+    }
+
+    this.onStepChange(2, true);
+  }
+
+  playStep3RoomsAndHoles() {
+    this._killTimeline();
+    this.currentStep = 3;
+    this.isPlaying = true;
+    this.rootGroup.rotation.set(Math.PI / 2, 0, 0);
+    this._resetVisualState();
+    this._applyStepsInstant(
+      (p) => p.tipo === 'eliminar_arista' && p.fase === 'dfs',
+    );
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        if (this.autoAdvance && !this.disposed) {
+          this.playStep4To3D(false);
+          return;
+        }
+        this.isPlaying = false;
+        this.onStepChange(3, false);
+      },
+    });
+    this.timeline = tl;
+
+    const roomAndHoleSteps = this.maze.grafo.pasos.filter(
+      (p) =>
+        p.tipo === 'agregar_arista' ||
+        p.tipo === 'probar_hueco' ||
+        p.tipo === 'hueco_rechazado' ||
+        p.tipo === 'hueco_confirmado',
+    );
+
+    for (const p of roomAndHoleSteps) {
+      if (p.tipo === 'agregar_arista') {
+        const em = this.edgeMeshes.get(edgeKey(p.v, p.w));
+        if (!em) continue;
+        tl.to(
+          em.material,
+          {
+            opacity: 1,
+            duration: 0.22,
+            onStart: () => {
+              em.visible = true;
+              em.scale.set(0.1, 1, 1);
+              this._setEdgeColor(em, VIS_COLORS.edge);
+              em.material.emissiveIntensity = 0.85;
+              gsap.to(em.scale, { x: 1, y: 1, z: 1, duration: 0.24, ease: 'power2.out' });
+            },
+          },
+          '>',
+        );
+      } else if (p.tipo === 'probar_hueco') {
+        const vm = this.vertexMeshes[p.v];
+        if (!vm) continue;
+        tl.to(
+          vm.scale,
+          {
+            x: 1.4,
+            y: 1.4,
+            z: 1.4,
+            duration: 0.22,
+            onStart: () => {
+              this._setVertexColor(vm, VIS_COLORS.current);
+              vm.material.emissiveIntensity = 0.95;
+            },
+          },
+          '>',
+        );
+      } else if (p.tipo === 'hueco_rechazado') {
+        const vm = this.vertexMeshes[p.v];
+        if (!vm) continue;
+        tl.to(vm.scale, {
+          x: 1.55,
+          y: 1.55,
+          z: 1.55,
+          duration: 0.16,
+          onStart: () => {
+            this._setVertexColor(vm, VIS_COLORS.danger);
+            vm.material.emissiveIntensity = 1.0;
+          },
+        }).to(vm.scale, {
+          x: 1,
+          y: 1,
+          z: 1,
+          duration: 0.26,
+          onComplete: () => {
+            this._setVertexColor(vm, VIS_COLORS.vertex);
+            vm.material.emissiveIntensity = 0.22;
+          },
+        });
+      } else if (p.tipo === 'hueco_confirmado') {
+        const vm = this.vertexMeshes[p.v];
+        if (vm) {
+          tl.to(
+            vm.material,
+            {
+              opacity: 0.18,
+              emissiveIntensity: 0,
+              duration: 0.3,
+              onStart: () => {
+                this._setVertexColor(vm, VIS_COLORS.hole);
+                gsap.to(vm.scale, { x: 0.55, y: 0.55, z: 0.55, duration: 0.3 });
+                if (Array.isArray(p.vecinos)) {
+                  for (const w of p.vecinos) {
+                    const em = this.edgeMeshes.get(edgeKey(p.v, w));
+                    if (em) {
+                      this._setEdgeColor(em, VIS_COLORS.danger);
+                      gsap.to(em.material, {
+                        opacity: 0,
+                        duration: 0.25,
+                        onComplete: () => {
+                          em.visible = false;
+                        },
+                      });
+                    }
+                  }
+                }
+              },
+            },
+            '>',
+          );
+        }
+      }
+    }
+
+    this.onStepChange(3, true);
+  }
+
+  playStep4To3D(skipIntro = false) {
+    this._killTimeline();
+    this.currentStep = 4;
+    this.isPlaying = !skipIntro;
+    this.rootGroup.visible = true;
+    this.visLight.visible = true;
+    this.scene.background = new THREE.Color(VIS_COLORS.bg);
+    this.scene.fog = null;
+
+    this._applyFinalGraphState();
+
+    // Pick a representative walkable cell near the center to demonstrate edge vs wall
+    const repCell =
+      this.maze.walkableCells.find((c) => c.degree === 2 || c.degree === 3) ||
+      this.maze.walkableCells[0];
+    const rx = repCell.x * CELL_SIZE;
+    const rz = repCell.z * CELL_SIZE;
+
+    const span = this.maze.size * CELL_SIZE;
+    const orbitRadius = span * 0.92 + 5;
+    const orbitY = span * 0.65 + 4;
+
+    if (skipIntro) {
+      this.rootGroup.rotation.set(0, 0, 0);
+      for (const f of this.floorMeshes) {
+        f.material.opacity = 1;
+        f.scale.set(1, 1, 1);
+      }
+      for (const w of this.wallMeshes) {
+        w.scale.set(1, 1, 1);
+      }
+      this.lookTarget.set(this.center, 0.8, this.center);
+      this.camera.position.set(
+        this.center + Math.cos(this.orbitAngle) * orbitRadius,
+        orbitY,
+        this.center + Math.sin(this.orbitAngle) * orbitRadius,
+      );
+      this.camera.lookAt(this.lookTarget);
+      this.orbitActive = true;
+      this.isPlaying = false;
+      this.onStepChange(4, false);
+      return;
+    }
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        this.orbitActive = true;
+        this.isPlaying = false;
+        this.onStepChange(4, false);
+      },
+    });
+    this.timeline = tl;
+
+    // 1. Lay the 2D graph flat onto the horizontal XZ plane
+    tl.to(this.rootGroup.rotation, { x: 0, duration: 1.15, ease: 'power3.inOut' }, 0)
+      .to(
+        this.camera.position,
+        {
+          x: this.center + orbitRadius * 0.72,
+          y: orbitY * 0.88,
+          z: this.center + orbitRadius * 0.72,
+          duration: 1.15,
+          ease: 'power3.inOut',
+        },
+        0,
+      )
+      .to(this.lookTarget, { x: this.center, y: 0.4, z: this.center, duration: 1.15 }, 0);
+
+    // 2. Show floors only on active/walkable vertices
+    tl.to(
+      this.floorMeshes.map((f) => f.material),
+      { opacity: 1, duration: 0.45, stagger: 0.01 },
+      '-=0.35',
+    );
+    tl.to(
+      this.floorMeshes.map((f) => f.scale),
+      { x: 1, z: 1, duration: 0.45, stagger: 0.01, ease: 'back.out(1.4)' },
+      '<',
+    );
+
+    // 3. Grow walls smoothly from the floor
+    tl.to(
+      this.wallMeshes.map((w) => w.scale),
+      { y: 1, duration: 0.7, stagger: 0.004, ease: 'power2.out' },
+      '-=0.15',
+    );
+
+    // 4. Brief zoom into one representative cell (edge = open, no edge = wall)
+    tl.to(this.camera.position, {
+      x: rx + 3.4,
+      y: 4.8,
+      z: rz + 4.2,
+      duration: 1.0,
+      ease: 'power2.inOut',
+    })
+      .to(this.lookTarget, { x: rx, y: 0.8, z: rz, duration: 1.0, ease: 'power2.inOut' }, '<')
+      .to({}, { duration: 1.1 })
+      // 5. Pull back smoothly to orbit the entire 3D labyrinth
+      .to(this.camera.position, {
+        x: this.center + Math.cos(this.orbitAngle) * orbitRadius,
+        y: orbitY,
+        z: this.center + Math.sin(this.orbitAngle) * orbitRadius,
+        duration: 1.2,
+        ease: 'power2.inOut',
+      })
+      .to(
+        this.lookTarget,
+        { x: this.center, y: 0.8, z: this.center, duration: 1.2, ease: 'power2.inOut' },
+        '<',
+      );
+
+    this.onStepChange(4, true);
+  }
+
+  enterOrbit() {
+    this._killTimeline();
+    this.currentStep = 4;
+    this.rootGroup.visible = true;
+    this.visLight.visible = true;
+    this.scene.background = new THREE.Color(VIS_COLORS.bg);
+    this.scene.fog = null;
+
+    const span = this.maze.size * CELL_SIZE;
+    const orbitRadius = span * 0.92 + 5;
+    const orbitY = span * 0.65 + 4;
+
+    gsap.to(this.camera.position, {
+      x: this.center + Math.cos(this.orbitAngle) * orbitRadius,
+      y: orbitY,
+      z: this.center + Math.sin(this.orbitAngle) * orbitRadius,
+      duration: 0.95,
+      ease: 'power2.inOut',
+      onComplete: () => {
+        this.orbitActive = true;
+      },
+    });
+    gsap.to(this.lookTarget, {
+      x: this.center,
+      y: 0.8,
+      z: this.center,
+      duration: 0.95,
+      ease: 'power2.inOut',
+    });
+    this.onStepChange(4, false);
+  }
+
+  hideForExplore() {
+    this._killTimeline();
+    this.currentStep = 5;
+    this.rootGroup.visible = false;
+    this.visLight.visible = false;
+    this.onStepChange(5, false);
+  }
+
+  togglePlay() {
+    if (this.currentStep === 1) {
+      this.autoAdvance = true;
+      this.playStep2DFS();
+      return;
+    }
+    if (!this.timeline) {
+      this.autoAdvance = false;
+      this.nextStep();
+      return;
+    }
+    if (this.timeline.paused()) {
+      this.timeline.resume();
+      this.isPlaying = true;
+    } else {
+      this.timeline.pause();
+      this.isPlaying = false;
+    }
+    this.onStepChange(this.currentStep, this.isPlaying);
+  }
+
+  nextStep() {
+    this.autoAdvance = false;
+    if (this.currentStep === 1) this.playStep2DFS();
+    else if (this.currentStep === 2) this.playStep3RoomsAndHoles();
+    else if (this.currentStep === 3) this.playStep4To3D(false);
+    else if (this.currentStep === 4) this.goToStep1(true);
+  }
+
+  jumpTo3D() {
+    this.autoAdvance = false;
+    this.playStep4To3D(true);
+  }
+
+  restart() {
+    this.autoAdvance = false;
+    this.goToStep1(true);
+  }
+
+  update(dt) {
+    if (this.disposed) return;
+    if (this.orbitActive) {
+      this.orbitAngle += dt * 0.22;
+      const span = this.maze.size * CELL_SIZE;
+      const orbitRadius = span * 0.92 + 5;
+      const orbitY = span * 0.65 + 4;
+      this.camera.position.set(
+        this.center + Math.cos(this.orbitAngle) * orbitRadius,
+        orbitY,
+        this.center + Math.sin(this.orbitAngle) * orbitRadius,
+      );
+      this.camera.lookAt(this.lookTarget);
+    } else if (this.currentStep >= 1 && this.currentStep <= 4) {
+      this.camera.lookAt(this.lookTarget);
+    }
+  }
+
+  dispose() {
+    this.disposed = true;
+    this._killTimeline();
+    this.scene.remove(this.rootGroup);
+    this.scene.remove(this.visLight);
+  }
+}

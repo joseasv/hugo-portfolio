@@ -31,14 +31,8 @@ other = "Map & Controls"
 [tabChronicle]
 other = "Chronicle"
 
-[tabIndex]
-other = "CV / Index"
-
 [automapTitle]
 other = "Automap"
-
-[regenMaze]
-other = "New maze"
 
 [interactPrompt]
 other = "Open / Inspect"

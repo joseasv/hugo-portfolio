@@ -77,8 +77,8 @@ function computeBfsDistances(grid, size, startCell) {
   }
 }
 
-export function generateLabyrinth(nodes = []) {
-  const grafo = new GrafoMallaLaberinto();
+export function generateLabyrinth(nodes = [], tam = 5) {
+  const grafo = new GrafoMallaLaberinto(tam);
   const size = grafo.tam;
 
   // Traducir los vértices de GrafoMallaLaberinto a objetos LabyrinthCell

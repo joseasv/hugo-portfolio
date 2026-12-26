@@ -2,20 +2,20 @@
 title: "Experiencia profesional"
 ---
 
-## System Programmer en One Fenix Down
+## System Programmer en One Fenix Down ([Steam](https://store.steampowered.com/app/2822740/ONE_FENIX_DOWN/))
 ### A distancia · Noviembre 2025 - Noviembre 2026 · 1 año
 
 - Me encargué de **bugfixing en código existente**, **adaptación de múltiples plugins de mecánicas y efectos visuales** así como **implementación de nuevos sistemas de juego**
 - Algunas tareas notables fueron la creación de un **sistema de tablón de recompensas**, crear y adaptar una **animación de ruleta de casino a un evento existente** y **modificación a gran escala de la pantalla de bindings** de teclado y gamepad
-- **One Fenix Down** es un juego de **RPG Maker MV** (https://store.steampowered.com/app/2822740/ONE_FENIX_DOWN/), por lo tanto, el lenguaje empleado fue **JavaScript**
+- **One Fenix Down** es un juego de **RPG Maker MV**, por lo tanto, el lenguaje empleado fue **JavaScript**
 
 ## Game Developer en Brainable
 ### A distancia · Febrero 2018 - Enero 2024 · 6 años
 
-- Desarrollo de **11 juegos 2D del genero brain training** creados con **Cocos Creator y JavaScript** para la plataforma web Brainable (https://brainable.com/)
+- Desarrollo de **11 juegos 2D del genero brain training** creados con **Cocos Creator y JavaScript** para la plataforma web [Brainable](https://brainable.com/)
 - Creación de **prototipos, mecánicas centrales, generadores procedurales de niveles (30 niveles + nivel tutorial por juego) con dificultad incremental**.
 - Entre los juegos notables puedo mencionar un **juego en donde se deben guiar aviones en un aeropuerto** desde su llegada a su despegue, un **juego de física en donde se debe buscar el balanceo perfecto** y otro juego en donde hay que **adivinar en donde quedó un objeto luego de mover 3 vasos**.
-- Video demostrativo de 5 juegos https://www.youtube.com/watch?v=O9aYmq85Ujk
+- [Video demostrativo](https://www.youtube.com/watch?v=O9aYmq85Ujk) de 5 juegos desarrollados 
 
 ## Software developer en Petrociencia
 ### Presencial · Julio 2011 - Mayo 2018 · 6 años 11 meses

@@ -24,14 +24,68 @@
     <div id="viewport-3d" class="viewport-3d"></div>
 
     <div class="stage-overlay-top">
-      <div class="identity-pill">
-        <span class="pill-dot" aria-hidden="true"></span>
-        <span>{{ .Site.Params.jobPrimary }}</span>
+      <div class="stage-overlay-actions">
+        <button id="vis-return-btn" class="hud-btn hud-btn-ghost" type="button" hidden>
+          ← Regresar
+        </button>
       </div>
-      <button id="open-index-btn" class="hud-btn hud-btn-ghost" type="button">
-        {{ i18n "tabIndex" }}
-      </button>
     </div>
+
+    <!-- Initial Diorama Title & Entry Overlay -->
+    <header id="vis-hero" class="vis-hero" aria-label="Inicio del generador de laberintos">
+      <div class="vis-hero-card">
+        <h1 class="vis-hero-title">¿Cómo se programa un generador de laberintos aleatorios?</h1>
+        <p class="vis-hero-sub">Generador de laberintos aleatorios con DFS, una sala y dos espacios vacíos.</p>
+        <div class="vis-hero-actions">
+          <button id="vis-start-btn" type="button" class="btn btn-primary">Comenzar</button>
+          <button id="vis-hero-explore-btn" type="button" class="hud-btn">Explorar</button>
+          <label class="vis-size-label vis-hero-size" for="vis-hero-size-select">
+            <span>Tamaño</span>
+            <select id="vis-hero-size-select" class="vis-size-select">
+              <option value="4">4×4</option>
+              <option value="5" selected>5×5</option>
+              <option value="6">6×6</option>
+              <option value="7">7×7</option>
+              <option value="8">8×8</option>
+              <option value="9">9×9</option>
+              <option value="10">10×10</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <!-- Step-by-step Graph-to-Maze Visualizer Overlay -->
+    <aside id="vis-panel" class="hud-card vis-panel" aria-live="polite" hidden>
+      <div class="vis-header">
+        <span id="vis-step-badge" class="badge badge-accent">Paso 1 / 5</span>
+        <button id="vis-skip-3d" type="button" class="hud-btn hud-btn-sm">Saltar al 3D</button>
+      </div>
+      <h2 id="vis-step-title" class="vis-title">Grafo malla (2D)</h2>
+      <p id="vis-step-desc" class="vis-desc">Cada celda es un vértice y cada arista conecta vecinos adyacentes en una malla cuadrada.</p>
+
+      <div class="vis-controls">
+        <button id="vis-play-btn" type="button" class="hud-btn hud-btn-sm">Reproducir</button>
+        <button id="vis-next-btn" type="button" class="hud-btn hud-btn-sm">Siguiente paso</button>
+        <button id="vis-restart-btn" type="button" class="hud-btn hud-btn-sm">Reiniciar</button>
+      </div>
+
+      <div id="vis-step4-bar" class="vis-step4-bar" hidden>
+        <label class="vis-size-label" for="vis-size-select">
+          <span>Tamaño</span>
+          <select id="vis-size-select" class="vis-size-select">
+            <option value="4">4×4</option>
+            <option value="5" selected>5×5</option>
+            <option value="6">6×6</option>
+            <option value="7">7×7</option>
+            <option value="8">8×8</option>
+            <option value="9">9×9</option>
+            <option value="10">10×10</option>
+          </select>
+        </label>
+        <button id="vis-explore-btn" type="button" class="btn btn-primary btn-sm">Explorar</button>
+      </div>
+    </aside>
 
     <button id="interact-prompt" class="interact-prompt" type="button" hidden>
       <span class="prompt-key">▶</span>
@@ -44,7 +98,7 @@
   </section>
 
   <!-- Floating Bottom Controls: Automap (left) + Minimal Curved D-Pad (right) -->
-  <div class="hud-bottom-bar" aria-label="Navigation HUD">
+  <div id="explore-hud" class="hud-bottom-bar" aria-label="Navigation HUD" hidden>
     <div class="map-cluster">
       <button id="mobile-map-toggle" class="hud-btn map-toggle-btn" type="button" aria-expanded="false">
         <span>{{ i18n "toggleMap" }}</span>
@@ -57,12 +111,8 @@
           <span id="explored-counter" class="map-counter">1/17</span>
         </div>
         <div id="automap-grid" class="automap-grid" role="group" aria-label="{{ i18n "automapTitle" }}"></div>
-        <div class="map-footer">
-          <button id="regen-maze" type="button" class="hud-btn hud-btn-sm">{{ i18n "regenMaze" }}</button>
-        </div>
       </aside>
     </div>
-
     <div class="dpad-dock" aria-label="Movement controls">
       <div class="dpad-cross">
         <button type="button" class="dpad-btn dpad-up" data-nav-action="forward" aria-label="Forward">

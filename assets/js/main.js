@@ -1,6 +1,75 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import gsap from 'gsap';
 import { DIRS, generateLabyrinth } from './Labyrinth3D.js';
 import { CELL_SIZE, buildDungeonScene } from './scene-builder.js';
+import { GraphMazeVisualizer } from './visualizer.js';
+
+const DioramaTiltShiftShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uResolution: { value: new THREE.Vector2(1280, 720) },
+    uBlurStrength: { value: 1.0 },
+    uFocusY: { value: 0.5 },
+    uFocusWidth: { value: 0.18 },
+    uVignette: { value: 0.32 },
+    uSaturation: { value: 1.15 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform vec2 uResolution;
+    uniform float uBlurStrength;
+    uniform float uFocusY;
+    uniform float uFocusWidth;
+    uniform float uVignette;
+    uniform float uSaturation;
+    varying vec2 vUv;
+
+    void main() {
+      float dist = abs(vUv.y - uFocusY);
+      float blurAmount = smoothstep(uFocusWidth, 0.52, dist) * uBlurStrength;
+
+      vec2 texel = vec2(1.0) / max(uResolution, vec2(1.0));
+      vec4 color = texture2D(tDiffuse, vUv);
+
+      if (blurAmount > 0.001) {
+        float r = blurAmount * 4.2;
+        vec4 sum = color * 0.227027;
+        sum += texture2D(tDiffuse, vUv + vec2(0.0, 1.384615) * texel * r) * 0.158108;
+        sum += texture2D(tDiffuse, vUv - vec2(0.0, 1.384615) * texel * r) * 0.158108;
+        sum += texture2D(tDiffuse, vUv + vec2(0.0, 3.230769) * texel * r) * 0.070270;
+        sum += texture2D(tDiffuse, vUv - vec2(0.0, 3.230769) * texel * r) * 0.070270;
+        sum += texture2D(tDiffuse, vUv + vec2(1.384615, 0.0) * texel * r * 0.65) * 0.105405;
+        sum += texture2D(tDiffuse, vUv - vec2(1.384615, 0.0) * texel * r * 0.65) * 0.105405;
+        sum += texture2D(tDiffuse, vUv + vec2(2.6, 2.2) * texel * r * 0.5) * 0.026351;
+        sum += texture2D(tDiffuse, vUv - vec2(2.6, 2.2) * texel * r * 0.5) * 0.026351;
+        sum += texture2D(tDiffuse, vUv + vec2(-2.6, 2.2) * texel * r * 0.5) * 0.026351;
+        sum += texture2D(tDiffuse, vUv - vec2(-2.6, 2.2) * texel * r * 0.5) * 0.026351;
+        color = sum;
+      }
+
+      // Subtle saturation boost for miniature diorama feel
+      float luma = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+      color.rgb = mix(vec3(luma), color.rgb, uSaturation);
+
+      // Soft vignette
+      vec2 center = vUv - vec2(0.5);
+      float vig = smoothstep(0.35, 0.85, length(center));
+      color.rgb *= 1.0 - vig * uVignette;
+
+      gl_FragColor = color;
+    }
+  `,
+};
 
 const rootEl = document.getElementById('dungeon-app');
 if (rootEl) {
@@ -26,6 +95,23 @@ async function initDungeonApp(app) {
   const openIndexBtn = document.getElementById('open-index-btn');
   const touchHintEl = document.getElementById('touch-hint');
   const revealToastEl = document.getElementById('reveal-toast');
+  const exploreHud = document.getElementById('explore-hud');
+  const visHero = document.getElementById('vis-hero');
+  const visStartBtn = document.getElementById('vis-start-btn');
+  const visHeroExploreBtn = document.getElementById('vis-hero-explore-btn');
+  const visHeroSizeSelect = document.getElementById('vis-hero-size-select');
+  const visPanel = document.getElementById('vis-panel');
+  const visStepBadge = document.getElementById('vis-step-badge');
+  const visStepTitle = document.getElementById('vis-step-title');
+  const visStepDesc = document.getElementById('vis-step-desc');
+  const visPlayBtn = document.getElementById('vis-play-btn');
+  const visNextBtn = document.getElementById('vis-next-btn');
+  const visRestartBtn = document.getElementById('vis-restart-btn');
+  const visSkip3dBtn = document.getElementById('vis-skip-3d');
+  const visStep4Bar = document.getElementById('vis-step4-bar');
+  const visSizeSelect = document.getElementById('vis-size-select');
+  const visExploreBtn = document.getElementById('vis-explore-btn');
+  const visReturnBtn = document.getElementById('vis-return-btn');
 
   const i18n = {
     openPrompt: app.dataset.i18nOpen || 'Open',
@@ -63,11 +149,98 @@ async function initDungeonApp(app) {
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 140);
   const scene = new THREE.Scene();
 
+  const composer = new EffectComposer(renderer);
+  const renderPass = new RenderPass(scene, camera);
+  composer.addPass(renderPass);
+  const tiltShiftPass = new ShaderPass(DioramaTiltShiftShader);
+  composer.addPass(tiltShiftPass);
+
+  function setShaderMode(mode, instant = false) {
+    const presets = {
+      diorama: { uBlurStrength: 1.0, uVignette: 0.34, uSaturation: 1.16 },
+      explore: { uBlurStrength: 0.0, uVignette: 0.16, uSaturation: 1.05 },
+      visualizer: { uBlurStrength: 0.0, uVignette: 0.1, uSaturation: 1.0 },
+    };
+    const target = presets[mode] || presets.visualizer;
+    const u = tiltShiftPass.uniforms;
+    if (instant || reduceMotionQuery.matches) {
+      u.uBlurStrength.value = target.uBlurStrength;
+      u.uVignette.value = target.uVignette;
+      u.uSaturation.value = target.uSaturation;
+      return;
+    }
+    gsap.to(u.uBlurStrength, { value: target.uBlurStrength, duration: 0.75, ease: 'power2.inOut' });
+    gsap.to(u.uVignette, { value: target.uVignette, duration: 0.75, ease: 'power2.inOut' });
+    gsap.to(u.uSaturation, { value: target.uSaturation, duration: 0.75, ease: 'power2.inOut' });
+  }
+
   let maze = null;
   let sceneHandle = null;
+  let visualizer = null;
+  let dungeonGroup = null;
+  let currentSize = 5;
+  let isExploring = false;
+  let isHeroOrbit = true;
+  let heroOrbitAngle = 0.65;
   let isClassicMode = localStorage.getItem('render-mode') === 'classic';
   let itemsRevealed = false;
   let toastTimer = 0;
+
+  const STEP_COPY = {
+    1: {
+      badge: 'Paso 1 / 5',
+      title: 'Grafo malla (2D)',
+      desc: 'Cada celda es un vértice y cada arista cian conecta dos celdas vecinas en una malla cuadrada.',
+    },
+    2: {
+      badge: 'Paso 2 / 5',
+      title: 'DFS aleatorio (2D)',
+      desc: 'El recorrido en profundidad visita los vértices en ámbar y elimina aristas en rojo para formar pasillos sin ciclos.',
+    },
+    3: {
+      badge: 'Paso 3 / 5',
+      title: 'Sala y huecos (conectividad)',
+      desc: 'abrirSala vuelve a añadir aristas; agregarHuecos prueba quitar vértices y rechaza en rojo los que desconectarían el grafo.',
+    },
+    4: {
+      badge: 'Paso 4 / 5',
+      title: 'Transformación a 3D',
+      desc: 'El grafo se acuesta al plano XZ: donde hay arista hay paso abierto y donde no hay arista crece una pared.',
+    },
+    5: {
+      badge: 'Paso 5 / 5',
+      title: 'Explorar',
+      desc: 'Modo primera persona (dungeon crawler).',
+    },
+  };
+
+  function syncSizeSelects(size) {
+    const val = String(size);
+    if (visSizeSelect && visSizeSelect.value !== val) visSizeSelect.value = val;
+    if (visHeroSizeSelect && visHeroSizeSelect.value !== val) visHeroSizeSelect.value = val;
+  }
+
+  function updateVisUI(step, playing) {
+    if (isHeroOrbit) {
+      if (visHero) visHero.hidden = false;
+      if (visPanel) visPanel.hidden = true;
+      if (visReturnBtn) visReturnBtn.hidden = true;
+      if (exploreHud) exploreHud.hidden = true;
+      if (openIndexBtn) openIndexBtn.hidden = true;
+      return;
+    }
+    const info = STEP_COPY[step] || STEP_COPY[1];
+    if (visHero) visHero.hidden = true;
+    if (visStepBadge) visStepBadge.textContent = info.badge;
+    if (visStepTitle) visStepTitle.textContent = info.title;
+    if (visStepDesc) visStepDesc.textContent = info.desc;
+    if (visPlayBtn) visPlayBtn.textContent = playing ? 'Pausa' : 'Reproducir';
+    if (visStep4Bar) visStep4Bar.hidden = step !== 4;
+    if (visPanel) visPanel.hidden = step === 5;
+    if (visReturnBtn) visReturnBtn.hidden = step !== 5;
+    if (exploreHud) exploreHud.hidden = step !== 5;
+    if (openIndexBtn) openIndexBtn.hidden = step !== 5;
+  }
 
   function isNodeVisible(node) {
     return Boolean(node && (node.kind === 'cv' || itemsRevealed));
@@ -478,7 +651,15 @@ async function initDungeonApp(app) {
     updatePrompt();
   }
 
-  async function buildWorld() {
+  async function buildWorld(newSize = currentSize, jumpStraightTo3D = false, startInHero = false) {
+    currentSize = newSize;
+    syncSizeSelects(currentSize);
+    isExploring = false;
+    isHeroOrbit = startInHero;
+    if (visualizer) {
+      visualizer.dispose();
+      visualizer = null;
+    }
     while (scene.children.length > 0) {
       scene.remove(scene.children[0]);
     }
@@ -488,16 +669,139 @@ async function initDungeonApp(app) {
       revealToastEl.classList.remove('is-visible');
       revealToastEl.hidden = true;
     }
-    maze = generateLabyrinth(data.nodes);
+
+    maze = generateLabyrinth(data.nodes, currentSize);
     player.x = maze.start.x;
     player.z = maze.start.z;
     player.dir = maze.start.dir;
 
-    sceneHandle = await buildDungeonScene(scene, maze, modelsBase);
+    dungeonGroup = new THREE.Group();
+    dungeonGroup.name = 'dungeon_crawler_root';
+    dungeonGroup.visible = startInHero;
+    scene.add(dungeonGroup);
+
+    sceneHandle = await buildDungeonScene(dungeonGroup, maze, modelsBase);
     sceneHandle.setClassicMode(isClassicMode);
     syncPlayerTarget(true);
     renderAutomap();
     updatePrompt();
+
+    if (startInHero) {
+      scene.background = new THREE.Color(isClassicMode ? 0x000000 : 0x93c5fd);
+      setShaderMode('diorama', true);
+      updateVisUI(0, false);
+      const center = ((maze.size - 1) * CELL_SIZE) / 2;
+      const span = maze.size * CELL_SIZE;
+      const radius = span * 0.92 + 7;
+      const height = span * 0.68 + 5;
+      camera.position.set(
+        center + Math.cos(heroOrbitAngle) * radius,
+        height,
+        center + Math.sin(heroOrbitAngle) * radius,
+      );
+      camera.lookAt(center, 0.8, center);
+      return;
+    }
+
+    setShaderMode('visualizer', false);
+    visualizer = new GraphMazeVisualizer(scene, camera, maze, updateVisUI);
+    if (jumpStraightTo3D) {
+      visualizer.jumpTo3D();
+    }
+  }
+
+  function enterExploreMode() {
+    if (!dungeonGroup) return;
+    isHeroOrbit = false;
+    // Resetear el minimapa a blanco (solo la celda de inicio visitada)
+    for (const c of maze.walkableCells) {
+      c.visited = false;
+      c.opened = false;
+    }
+    maze.grid[maze.start.z][maze.start.x].visited = true;
+    player.x = maze.start.x;
+    player.z = maze.start.z;
+    player.dir = maze.start.dir;
+    itemsRevealed = false;
+
+    const { cx, cz, yaw } = computeCameraTarget(player.x, player.z, player.dir);
+    if (visualizer) visualizer.hideForExplore();
+    else updateVisUI(5, false);
+    dungeonGroup.visible = true;
+    scene.background = new THREE.Color(isClassicMode ? 0x000000 : 0x93c5fd);
+    setShaderMode('explore', false);
+
+    gsap.to(camera.position, {
+      x: cx,
+      y: 1.56,
+      z: cz,
+      duration: 1.0,
+      ease: 'power3.inOut',
+      onComplete: () => {
+        syncPlayerTarget(true);
+        isExploring = true;
+        renderAutomap();
+        updatePrompt();
+      },
+    });
+    gsap.to(camera.rotation, {
+      x: 0,
+      y: yaw,
+      z: 0,
+      duration: 1.0,
+      ease: 'power3.inOut',
+    });
+  }
+
+  function returnToOrbitMode() {
+    if (!dungeonGroup) return;
+    isExploring = false;
+    isHeroOrbit = false;
+    gsap.killTweensOf(camera.position);
+    gsap.killTweensOf(camera.rotation);
+    if (chronicleDrawer) chronicleDrawer.classList.remove('is-open');
+    if (promptBtn) promptBtn.hidden = true;
+    if (visualizer) {
+      dungeonGroup.visible = false;
+      setShaderMode('visualizer', false);
+      visualizer.enterOrbit();
+    } else {
+      dungeonGroup.visible = true;
+      setShaderMode('diorama', false);
+      updateVisUI(0, false);
+      const center = ((maze.size - 1) * CELL_SIZE) / 2;
+      const span = maze.size * CELL_SIZE;
+      const radius = span * 0.92 + 7;
+      const height = span * 0.68 + 5;
+      const targetX = center + Math.cos(heroOrbitAngle) * radius;
+      const targetZ = center + Math.sin(heroOrbitAngle) * radius;
+      const lookState = {
+        x: player.camX - Math.sin(player.camYaw) * 4,
+        y: 1.56,
+        z: player.camZ - Math.cos(player.camYaw) * 4,
+      };
+      gsap.killTweensOf(camera.position);
+      gsap.to(camera.position, {
+        x: targetX,
+        y: height,
+        z: targetZ,
+        duration: 1.0,
+        ease: 'power3.inOut',
+        onUpdate: () => {
+          camera.lookAt(lookState.x, lookState.y, lookState.z);
+        },
+        onComplete: () => {
+          isHeroOrbit = true;
+        },
+      });
+      gsap.to(lookState, {
+        x: center,
+        y: 0.8,
+        z: center,
+        duration: 1.0,
+        ease: 'power3.inOut',
+      });
+    }
   }
 
   // Event bindings
@@ -505,7 +809,67 @@ async function initDungeonApp(app) {
     modeToggleBtn.addEventListener('click', () => setClassicMode(!isClassicMode));
   }
   if (regenBtn) {
-    regenBtn.addEventListener('click', () => buildWorld());
+    regenBtn.addEventListener('click', () => buildWorld(currentSize, true));
+  }
+  if (visPlayBtn) {
+    visPlayBtn.addEventListener('click', () => {
+      if (!visualizer) {
+        buildWorld(currentSize, false, false);
+        return;
+      }
+      visualizer.togglePlay();
+    });
+  }
+  if (visNextBtn) {
+    visNextBtn.addEventListener('click', () => {
+      if (!visualizer) {
+        buildWorld(currentSize, false, false);
+        return;
+      }
+      visualizer.nextStep();
+    });
+  }
+  if (visRestartBtn) {
+    visRestartBtn.addEventListener('click', () => {
+      if (!visualizer) {
+        buildWorld(currentSize, false, false);
+        return;
+      }
+      visualizer.restart();
+    });
+  }
+  if (visSkip3dBtn) {
+    visSkip3dBtn.addEventListener('click', () => {
+      if (!visualizer) {
+        buildWorld(currentSize, true, false);
+        return;
+      }
+      visualizer.jumpTo3D();
+    });
+  }
+  if (visStartBtn) {
+    visStartBtn.addEventListener('click', () => buildWorld(currentSize, false, false));
+  }
+  if (visHeroExploreBtn) {
+    visHeroExploreBtn.addEventListener('click', () => enterExploreMode());
+  }
+  if (visHeroSizeSelect) {
+    visHeroSizeSelect.addEventListener('change', () => {
+      const nextSize = Math.max(4, Math.min(10, Number(visHeroSizeSelect.value) || 5));
+      buildWorld(nextSize, false, true);
+    });
+  }
+  if (visSizeSelect) {
+    visSizeSelect.addEventListener('change', () => {
+      const nextSize = Math.max(4, Math.min(10, Number(visSizeSelect.value) || 5));
+      buildWorld(nextSize, true, false);
+    });
+  }
+  if (visExploreBtn) {
+    visExploreBtn.addEventListener('click', () => enterExploreMode());
+  }
+  if (visReturnBtn) {
+    visReturnBtn.addEventListener('click', () => returnToOrbitMode());
   }
   if (mobileMapToggle && mapDock) {
     mobileMapToggle.addEventListener('click', () => {
@@ -548,6 +912,7 @@ async function initDungeonApp(app) {
   });
 
   window.addEventListener('keydown', (e) => {
+    if (!isExploring) return;
     if (e.target.closest('input, textarea, select')) return;
     switch (e.key) {
       case 'ArrowUp':
@@ -592,7 +957,7 @@ async function initDungeonApp(app) {
   });
 
   function tryRaycastOpen(clientX, clientY) {
-    if (!sceneHandle) return false;
+    if (!isExploring || !sceneHandle) return false;
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -674,6 +1039,8 @@ async function initDungeonApp(app) {
     const w = Math.max(1, canvasWrap.clientWidth);
     const h = Math.max(1, canvasWrap.clientHeight);
     renderer.setSize(w, h, false);
+    composer.setSize(w, h);
+    tiltShiftPass.uniforms.uResolution.value.set(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -682,7 +1049,7 @@ async function initDungeonApp(app) {
   ro.observe(canvasWrap);
 
   setClassicMode(isClassicMode);
-  await buildWorld();
+  await buildWorld(currentSize, false, true);
   resizeCanvas();
 
   let prevTime = performance.now();
@@ -690,40 +1057,56 @@ async function initDungeonApp(app) {
     const dt = Math.min(0.05, (now - prevTime) / 1000);
     prevTime = now;
 
-    const speed = 1 - Math.exp(-13 * dt);
-    player.camX += (player.targetX - player.camX) * speed;
-    player.camZ += (player.targetZ - player.camZ) * speed;
-    player.camYaw += (player.targetYaw - player.camYaw) * speed;
+    if (isHeroOrbit && maze) {
+      heroOrbitAngle += dt * 0.16;
+      const center = ((maze.size - 1) * CELL_SIZE) / 2;
+      const span = maze.size * CELL_SIZE;
+      const radius = span * 0.92 + 7;
+      const height = span * 0.68 + 5;
+      camera.position.set(
+        center + Math.cos(heroOrbitAngle) * radius,
+        height,
+        center + Math.sin(heroOrbitAngle) * radius,
+      );
+      camera.lookAt(center, 0.8, center);
+    } else if (isExploring) {
+      const speed = 1 - Math.exp(-13 * dt);
+      player.camX += (player.targetX - player.camX) * speed;
+      player.camZ += (player.targetZ - player.camZ) * speed;
+      player.camYaw += (player.targetYaw - player.camYaw) * speed;
 
-    camera.position.set(player.camX, 1.56, player.camZ);
-    camera.rotation.order = 'YXZ';
-    camera.rotation.y = player.camYaw;
+      camera.position.set(player.camX, 1.56, player.camZ);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = player.camYaw;
 
-    if (sceneHandle) {
-      const t = now * 0.001;
-      for (const item of sceneHandle.interactives) {
-        if (item.modelCtrl?.lidDaylight) {
-          const targetLidRot = item.cell.opened ? -1.15 : 0;
-          const nextRot =
-            item.modelCtrl.lidDaylight.rotation.x +
-            (targetLidRot - item.modelCtrl.lidDaylight.rotation.x) * speed;
-          item.modelCtrl.lidDaylight.rotation.x = nextRot;
-          if (item.modelCtrl.lidClassic) {
-            item.modelCtrl.lidClassic.rotation.x = nextRot;
+      if (sceneHandle) {
+        const t = now * 0.001;
+        for (const item of sceneHandle.interactives) {
+          if (item.modelCtrl?.lidDaylight) {
+            const targetLidRot = item.cell.opened ? -1.15 : 0;
+            const nextRot =
+              item.modelCtrl.lidDaylight.rotation.x +
+              (targetLidRot - item.modelCtrl.lidDaylight.rotation.x) * speed;
+            item.modelCtrl.lidDaylight.rotation.x = nextRot;
+            if (item.modelCtrl.lidClassic) {
+              item.modelCtrl.lidClassic.rotation.x = nextRot;
+            }
+          }
+          if (item.modelCtrl?.floatObj) {
+            item.modelCtrl.floatObj.position.y =
+              item.modelCtrl.baseY + Math.sin(t * 2.1 + item.cell.x) * 0.07;
+            item.modelCtrl.floatObj.rotation.y += dt * 0.65;
           }
         }
-        if (item.modelCtrl?.floatObj) {
-          item.modelCtrl.floatObj.position.y =
-            item.modelCtrl.baseY + Math.sin(t * 2.1 + item.cell.x) * 0.07;
-          item.modelCtrl.floatObj.rotation.y += dt * 0.65;
+        if (sceneHandle.motes && !isClassicMode && !reduceMotionQuery.matches) {
+          sceneHandle.motes.position.y = Math.sin(t * 0.6) * 0.14;
         }
       }
-      if (sceneHandle.motes && !isClassicMode && !reduceMotionQuery.matches) {
-        sceneHandle.motes.position.y = Math.sin(t * 0.6) * 0.14;
-      }
+    } else if (visualizer) {
+      visualizer.update(dt);
     }
 
-    renderer.render(scene, camera);
+    composer.render();
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
