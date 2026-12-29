@@ -67,7 +67,7 @@ function createStoneTexture({ base = '#ebe6da', mortar = '#d4ccb8', tileGrid = f
   return tex;
 }
 
-function createSkyDome() {
+export function createSkyDome() {
   const geo = new THREE.SphereGeometry(90, 24, 16);
   const canvas = document.createElement('canvas');
   canvas.width = 16;
@@ -163,9 +163,6 @@ export async function buildDungeonScene(scene, maze, modelsBaseUrl) {
   const bounceLight = new THREE.DirectionalLight(0xbfdbfe, 0.55);
   bounceLight.position.set(-12, 10, 14);
   daylightOnly.add(hemiLight, sunLight, bounceLight);
-
-  const skyDome = createSkyDome();
-  daylightOnly.add(skyDome);
 
   // Materials
   const wallTex = createStoneTexture({ base: '#efeae0', mortar: '#d5cdbc', tileGrid: false });

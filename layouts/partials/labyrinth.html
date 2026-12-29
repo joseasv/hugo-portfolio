@@ -24,6 +24,22 @@
     <div id="viewport-3d" class="viewport-3d"></div>
 
     <div class="stage-overlay-top">
+      <div id="vis-hero-top-actions" class="stage-overlay-actions vis-top-actions">
+        <label class="vis-size-label vis-top-size" for="vis-hero-size-select">
+          <span>Tamaño</span>
+          <select id="vis-hero-size-select" class="vis-size-select">
+            <option value="4">4×4</option>
+            <option value="5" selected>5×5</option>
+            <option value="6">6×6</option>
+            <option value="7">7×7</option>
+            <option value="8">8×8</option>
+            <option value="9">9×9</option>
+            <option value="10">10×10</option>
+          </select>
+        </label>
+        <button id="vis-new-maze-btn" type="button" class="hud-btn hud-btn-ghost">Nuevo laberinto</button>
+        <button id="vis-hero-explore-btn" type="button" class="btn btn-primary btn-sm">Explorar</button>
+      </div>
       <div class="stage-overlay-actions">
         <button id="vis-return-btn" class="hud-btn hud-btn-ghost" type="button" hidden>
           ← Regresar
@@ -37,53 +53,31 @@
         <h1 class="vis-hero-title">¿Cómo se programa un generador de laberintos aleatorios?</h1>
         <p class="vis-hero-sub">Generador de laberintos aleatorios con DFS, una sala y dos espacios vacíos.</p>
         <div class="vis-hero-actions">
-          <button id="vis-start-btn" type="button" class="btn btn-primary">Comenzar</button>
-          <button id="vis-hero-explore-btn" type="button" class="hud-btn">Explorar</button>
-          <label class="vis-size-label vis-hero-size" for="vis-hero-size-select">
-            <span>Tamaño</span>
-            <select id="vis-hero-size-select" class="vis-size-select">
-              <option value="4">4×4</option>
-              <option value="5" selected>5×5</option>
-              <option value="6">6×6</option>
-              <option value="7">7×7</option>
-              <option value="8">8×8</option>
-              <option value="9">9×9</option>
-              <option value="10">10×10</option>
-            </select>
-          </label>
+          <button id="vis-start-btn" type="button" class="btn btn-primary">Iniciar</button>
         </div>
       </div>
     </header>
 
     <!-- Step-by-step Graph-to-Maze Visualizer Overlay -->
     <aside id="vis-panel" class="hud-card vis-panel" aria-live="polite" hidden>
-      <div class="vis-header">
-        <span id="vis-step-badge" class="badge badge-accent">Paso 1 / 5</span>
-        <button id="vis-skip-3d" type="button" class="hud-btn hud-btn-sm">Saltar al 3D</button>
+      <div class="vis-progress" aria-label="Progreso de la visualización">
+        <div class="vis-progress-track">
+          <div id="vis-progress-fill" class="vis-progress-fill"></div>
+        </div>
+        <div class="vis-progress-dots">
+          <span class="vis-dot is-active" data-step-dot="1" title="Grafo malla"></span>
+          <span class="vis-dot" data-step-dot="2" title="DFS aleatorio"></span>
+          <span class="vis-dot" data-step-dot="3" title="Sala y huecos"></span>
+          <span class="vis-dot" data-step-dot="4" title="Transformación a 3D"></span>
+        </div>
       </div>
       <h2 id="vis-step-title" class="vis-title">Grafo malla (2D)</h2>
       <p id="vis-step-desc" class="vis-desc">Cada celda es un vértice y cada arista conecta vecinos adyacentes en una malla cuadrada.</p>
 
       <div class="vis-controls">
-        <button id="vis-play-btn" type="button" class="hud-btn hud-btn-sm">Reproducir</button>
-        <button id="vis-next-btn" type="button" class="hud-btn hud-btn-sm">Siguiente paso</button>
-        <button id="vis-restart-btn" type="button" class="hud-btn hud-btn-sm">Reiniciar</button>
-      </div>
-
-      <div id="vis-step4-bar" class="vis-step4-bar" hidden>
-        <label class="vis-size-label" for="vis-size-select">
-          <span>Tamaño</span>
-          <select id="vis-size-select" class="vis-size-select">
-            <option value="4">4×4</option>
-            <option value="5" selected>5×5</option>
-            <option value="6">6×6</option>
-            <option value="7">7×7</option>
-            <option value="8">8×8</option>
-            <option value="9">9×9</option>
-            <option value="10">10×10</option>
-          </select>
-        </label>
-        <button id="vis-explore-btn" type="button" class="btn btn-primary btn-sm">Explorar</button>
+        <button id="vis-prev-btn" type="button" class="hud-btn hud-btn-sm" aria-label="Paso anterior">⏮ Retroceder</button>
+        <button id="vis-play-btn" type="button" class="btn btn-primary btn-sm" aria-label="Pausa o reproducir">⏸ Pausa</button>
+        <button id="vis-next-btn" type="button" class="hud-btn hud-btn-sm" aria-label="Siguiente paso">Adelantar ⏭</button>
       </div>
     </aside>
 
