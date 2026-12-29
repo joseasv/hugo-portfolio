@@ -86,6 +86,7 @@ async function initDungeonApp(app) {
   const scene = new THREE.Scene();
 
   const composer = new EffectComposer(renderer);
+  composer.setPixelRatio(0.75);
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
 
@@ -185,6 +186,7 @@ async function initDungeonApp(app) {
       if (visReturnBtn) visReturnBtn.hidden = true;
       if (exploreHud) exploreHud.hidden = true;
       if (openIndexBtn) openIndexBtn.hidden = true;
+      if (touchHintEl) touchHintEl.hidden = true;
       return;
     }
     const info = STEP_COPY[step] || STEP_COPY[1];
@@ -197,6 +199,7 @@ async function initDungeonApp(app) {
     if (visReturnBtn) visReturnBtn.hidden = step !== 5;
     if (exploreHud) exploreHud.hidden = step !== 5;
     if (openIndexBtn) openIndexBtn.hidden = step !== 5;
+    if (touchHintEl) touchHintEl.hidden = step !== 5;
   }
 
   function isNodeVisible(node) {
@@ -370,6 +373,10 @@ async function initDungeonApp(app) {
 
   function updatePrompt() {
     if (!promptBtn || !promptLabel) return;
+    if (!isExploring) {
+      promptBtn.hidden = true;
+      return;
+    }
     const target = getTargetNodeCell();
     if (target) {
       promptBtn.hidden = false;
@@ -663,7 +670,7 @@ async function initDungeonApp(app) {
         height,
         center + Math.sin(heroOrbitAngle) * radius,
       );
-      camera.lookAt(center, 0.8, center);
+      camera.lookAt(center, -7.8, center);
       return;
     }
 
@@ -838,6 +845,7 @@ async function initDungeonApp(app) {
       isHeroOrbit = false;
       gsap.killTweensOf(camera.position);
       gsap.killTweensOf(camera.rotation);
+      gsap.killTweensOf(dungeonGroup.rotation);
       setShaderMode('visualizer', false);
       if (visHero) visHero.hidden = true;
       if (visHeroTopActions) visHeroTopActions.hidden = true;
@@ -848,13 +856,14 @@ async function initDungeonApp(app) {
       const cameraAngleY = Math.atan2(camera.position.x - center, camera.position.z - center);
       const currentY = dungeonGroup.rotation.y;
       const step = Math.PI / 2;
-      const delta = ((((cameraAngleY - currentY) % step) + step * 1.5) % step) - step * 0.5;
+      const raw = cameraAngleY - currentY;
+      const delta = ((((raw + step * 0.5) % step) + step) % step) - step * 0.5;
       const targetRotY = currentY + delta;
 
       // Step 2: compute exact X tilt from camera elevation so the maze's top face (+Y)
       // points directly at the viewer (cenital from the camera's point of view).
       const horizDist = Math.hypot(camera.position.x - center, camera.position.z - center);
-      const targetRotX = Math.atan2(horizDist, camera.position.y);
+      const targetRotX = Math.atan2(horizDist, camera.position.y - -7.8);
 
       const fadeOut = { op: 1 };
       gsap.to(dungeonGroup.rotation, {
@@ -1118,7 +1127,13 @@ async function initDungeonApp(app) {
       visualizer.update(dt);
     }
 
-    composer.render();
+    const useTiltShift =
+      hTiltPass.uniforms.h.value > 0.00001 || vTiltPass.uniforms.v.value > 0.00001;
+    if (useTiltShift) {
+      composer.render();
+    } else {
+      renderer.render(scene, camera);
+    }
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);

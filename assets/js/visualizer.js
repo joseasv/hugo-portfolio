@@ -376,15 +376,8 @@ export class GraphMazeVisualizer {
     this.scene.fog = null;
 
     this._resetVisualState();
-    this.rootGroup.rotation.set(Math.PI / 2, 0, 0); // upright 2D XY view facing +Z
-
-    if (autoSetCamera) {
-      const dist = this._getCamera2DDist();
-      const lookY = this._get2DLookY();
-      this.camera.position.set(this.center, lookY * 0.4, this.center + dist);
-      this.lookTarget.set(this.center, lookY, this.center);
-      this.camera.lookAt(this.lookTarget);
-    }
+    this.rootGroup.rotation.order = 'YXZ';
+    this.rootGroup.rotation.set(this.targetRotX, this.targetRotY, 0);
 
     this.onProgress(1, this.isPlaying, 0.05);
     this.onStepChange(1, this.isPlaying);
@@ -887,8 +880,6 @@ export class GraphMazeVisualizer {
     if (this.disposed) return;
     if (this.orbitActive) {
       this.rootGroup.rotation.y += dt * 0.22;
-    } else if (this.currentStep >= 1 && this.currentStep <= 4) {
-      this.camera.lookAt(this.lookTarget);
     }
   }
 
