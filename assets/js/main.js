@@ -38,6 +38,28 @@ async function initDungeonApp(app) {
   const visPanel = document.getElementById('vis-panel');
   const visProgressFill = document.getElementById('vis-progress-fill');
   const visDots = Array.from(document.querySelectorAll('.vis-dot'));
+
+  // Asegurar que exista el punto final (100% / paso 5) en la línea de progreso
+  if (visDots.length > 0 && !visDots.some((d) => Number(d.dataset.stepDot) === 5)) {
+    const templateDot = visDots[visDots.length - 1];
+    const dotsContainer = templateDot.parentElement;
+    if (dotsContainer) {
+      const endDot = templateDot.cloneNode(false);
+      endDot.dataset.stepDot = '5';
+      endDot.classList.remove('is-active', 'is-complete');
+      if (templateDot.style.insetInlineStart) {
+        endDot.style.insetInlineStart = '100%';
+      } else if (templateDot.style.left) {
+        endDot.style.left = '100%';
+      } else {
+        endDot.style.insetInlineStart = '100%';
+      }
+      endDot.setAttribute('aria-label', 'Explorar');
+      if (endDot.hasAttribute('title')) endDot.title = 'Explorar';
+      dotsContainer.appendChild(endDot);
+      visDots.push(endDot);
+    }
+  }
   const visStepTitle = document.getElementById('vis-step-title');
   const visStepDesc = document.getElementById('vis-step-desc');
   const visPrevBtn = document.getElementById('vis-prev-btn');
@@ -172,7 +194,7 @@ async function initDungeonApp(app) {
     3: {
       badge: 'Paso 3 / 5',
       title: 'Sala y espacios vacíos',
-      desc: 'Para que el laberinto sea más interesante, se agrega una sala 3x3, es decir, se vuelven a agregar líneas. Luego, intento quitar 2 punto aleatorios para agregar espacios vacíos.',
+      desc: 'Para que el laberinto sea más interesante, se agrega una sala 3x3, es decir, se vuelven a agregar líneas. Luego, intento quitar 2 puntos aleatorios para agregar espacios vacíos.',
     },
     4: {
       badge: 'Paso 4 / 5',
@@ -194,10 +216,11 @@ async function initDungeonApp(app) {
   function updateProgressUI(step, playing, progress01) {
     const pct = Math.max(0, Math.min(100, (progress01 || 0) * 100));
     if (visProgressFill) visProgressFill.style.inlineSize = `${pct}%`;
+    const isAtEnd = pct >= 99.9 || step >= 5;
     for (const dot of visDots) {
       const s = Number(dot.dataset.stepDot);
-      dot.classList.toggle('is-complete', s < step);
-      dot.classList.toggle('is-active', s === step);
+      dot.classList.toggle('is-complete', isAtEnd ? s < 5 : s < step);
+      dot.classList.toggle('is-active', isAtEnd ? s === 5 : s === step);
     }
     if (visPlayBtn) visPlayBtn.textContent = playing ? '⏸ Pausa' : '▶ Play';
   }

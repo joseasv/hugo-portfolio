@@ -15,6 +15,15 @@ export const VIS_COLORS = {
   wallEdge: 0x94a3b8,
 };
 
+const STEP_RANGES = {
+  1: [0, 0.25],
+  2: [0.25, 0.5],
+  3: [0.5, 0.75],
+  4: [0.75, 1.0],
+};
+
+const STEP_DURATION = 6.5; // segundos por paso (duración uniforme)
+
 function edgeKey(a, b) {
   return a < b ? `${a}-${b}` : `${b}-${a}`;
 }
@@ -65,6 +74,8 @@ export class GraphMazeVisualizer {
     this.currentStep = 1;
     this.isPlaying = false;
     this.autoAdvance = Boolean(options.autoAdvance);
+    this.dotPause = options.dotPause ?? 0.8; // segundos detenido sobre el punto antes de animar
+    this.stepDuration = options.stepDuration ?? STEP_DURATION;
     this.timeline = null;
     this.disposed = false;
 
@@ -98,7 +109,9 @@ export class GraphMazeVisualizer {
 
     // Shared geometries
     const vertexGeo = new THREE.SphereGeometry(0.42, 16, 12);
-    const edgeGeo = new THREE.BoxGeometry(CELL_SIZE - 0.5, 0.14, 0.14);
+    const edgeLen = CELL_SIZE - 0.5;
+    const edgeGeo = new THREE.BoxGeometry(edgeLen, 0.14, 0.14);
+    edgeGeo.translate(edgeLen / 2, 0, 0); // pivote en el vértice origen
     const floorGeo = new THREE.BoxGeometry(CELL_SIZE - 0.08, 0.12, CELL_SIZE - 0.08);
     const wallGeo = new THREE.BoxGeometry(CELL_SIZE, WALL_HEIGHT * 0.72, 0.28);
     wallGeo.translate(0, (WALL_HEIGHT * 0.72) / 2, 0); // pivot at bottom so scale.y grows from floor
@@ -129,11 +142,29 @@ export class GraphMazeVisualizer {
       for (let x = 0; x < size; x++) {
         const v = z * size + x;
         const pairs = [];
-        if (x + 1 < size) pairs.push([x * CELL_SIZE + CELL_SIZE / 2, z * CELL_SIZE, 0, v + 1]);
-        if (z + 1 < size)
-          pairs.push([x * CELL_SIZE, z * CELL_SIZE + CELL_SIZE / 2, Math.PI / 2, v + size]);
+        const edgeOffset = (CELL_SIZE - edgeLen) / 2;
+        if (x + 1 < size) {
+          pairs.push([
+            x * CELL_SIZE + CELL_SIZE / 2,
+            z * CELL_SIZE,
+            x * CELL_SIZE + edgeOffset,
+            z * CELL_SIZE,
+            0,
+            v + 1,
+          ]);
+        }
+        if (z + 1 < size) {
+          pairs.push([
+            x * CELL_SIZE,
+            z * CELL_SIZE + CELL_SIZE / 2,
+            x * CELL_SIZE,
+            z * CELL_SIZE + edgeOffset,
+            -Math.PI / 2, // local +X apunta hacia +Z (abajo)
+            v + size,
+          ]);
+        }
 
-        for (const [ex, ez, rotY, w] of pairs) {
+        for (const [ex, ez, vx, vz, rotY, w] of pairs) {
           const mat = new THREE.MeshStandardMaterial({
             color: VIS_COLORS.edge,
             emissive: VIS_COLORS.edge,
@@ -143,7 +174,7 @@ export class GraphMazeVisualizer {
             opacity: 1,
           });
           const mesh = new THREE.Mesh(edgeGeo, mat);
-          mesh.position.set(ex, 0.12, ez);
+          mesh.position.set(vx, 0.12, vz);
           mesh.rotation.y = rotY;
           this.content.add(mesh);
           this.edgeMeshes.set(edgeKey(v, w), mesh);
@@ -292,6 +323,36 @@ export class GraphMazeVisualizer {
     this.orbitActive = false;
   }
 
+  _runStepTimeline(step, animTl, { onUpdate, onComplete, pauseBefore = 0 } = {}) {
+    const [startP, endP] = STEP_RANGES[step];
+    const span = endP - startP;
+
+    if (animTl.duration() > 0) {
+      animTl.duration(this.stepDuration);
+    }
+
+    this.onProgress(step, true, startP);
+
+    const tl = gsap.timeline({
+      onUpdate: () => {
+        const p = startP + animTl.progress() * span;
+        this.onProgress(step, !tl.paused(), p);
+        if (onUpdate) onUpdate();
+      },
+      onComplete: () => {
+        this.onProgress(step, this.autoAdvance && step < 4, endP);
+        if (onComplete) onComplete();
+      },
+    });
+
+    if (pauseBefore > 0) {
+      tl.to({}, { duration: pauseBefore });
+    }
+    tl.add(animTl);
+    this.timeline = tl;
+    return tl;
+  }
+
   _getCamera2DDist() {
     const span = this.maze.size * CELL_SIZE;
     return span * 1.48 + 6;
@@ -388,6 +449,19 @@ export class GraphMazeVisualizer {
     this._applyStepsInstant(() => true);
   }
 
+  _buildFallbackMeshSteps() {
+    const size = this.maze.size;
+    const steps = [];
+    for (let i = 0; i < size; i++) {
+      for (let j = 0; j < size; j++) {
+        const v = i * size + j;
+        if (j !== size - 1) steps.push({ tipo: 'agregar_arista', v, w: v + 1, fase: 'malla' });
+        if (i !== size - 1) steps.push({ tipo: 'agregar_arista', v, w: v + size, fase: 'malla' });
+      }
+    }
+    return steps;
+  }
+
   goToStep1(autoSetCamera = true, playAuto = false) {
     if (autoSetCamera) {
       this._killTimeline();
@@ -408,45 +482,145 @@ export class GraphMazeVisualizer {
     this.scene.fog = null;
 
     this._resetVisualState();
+    for (const em of this.edgeMeshes.values()) {
+      em.visible = false;
+      em.material.opacity = 0;
+      em.scale.set(0.001, 1, 1);
+    }
     this.rootGroup.rotation.order = 'YXZ';
     this.rootGroup.rotation.set(this.targetRotX, this.cameraAngleY, 0);
     this.spinGroup.rotation.set(0, this.targetSpinY, 0);
 
-    this.onProgress(1, this.isPlaying, 0.05);
+    this.onProgress(1, this.isPlaying, STEP_RANGES[1][0]);
     this.onStepChange(1, this.isPlaying);
 
     if (playAuto) {
-      // Start from the midpoint quaternion (facing viewer cenitally) and transparent,
-      // then finish slerping to targetQuat while fading in
-      const fadeMats = [
-        ...this.vertexMeshes.map((m) => m.material),
-        ...[...this.edgeMeshes.values()].map((m) => m.material),
-        ...this.outerWallMeshes.map((m) => m.material),
-      ];
-      for (const m of fadeMats) {
-        m.transparent = true;
-        m.opacity = 0;
-      }
-
-      const tl = gsap.timeline({
-        onUpdate: () => {
-          this.onProgress(1, true, 0.02 + tl.progress() * 0.23);
-        },
-        onComplete: () => {
-          if (this.autoAdvance && !this.disposed) {
-            this.playStep2DFS();
-          }
-        },
-      });
+      const animTl = gsap.timeline();
       this.rootGroup.rotation.order = 'YXZ';
       this.rootGroup.rotation.set(this.targetRotX, this.cameraAngleY, 0);
       this.spinGroup.rotation.set(0, this.targetSpinY, 0);
-      this._addDollyZoomToTimeline(tl, this.dollyFov, 0.75, 0);
-      tl.to(fadeMats, { opacity: 1, duration: 0.65, ease: 'power2.out' }, 0).to(
-        {},
-        { duration: 3.0 },
+
+      const needsDolly = Math.abs(this.camera.fov - this.dollyFov) > 0.01;
+      let startEdgesAt = 0;
+
+      if (needsDolly) {
+        const fadeMats = [
+          ...this.vertexMeshes.map((m) => m.material),
+          ...this.outerWallMeshes.map((m) => m.material),
+        ];
+        for (const m of fadeMats) {
+          m.transparent = true;
+          m.opacity = 0;
+        }
+        this._addDollyZoomToTimeline(animTl, this.dollyFov, 0.75, 0);
+        animTl.to(fadeMats, { opacity: 1, duration: 0.65, ease: 'power2.out' }, 0);
+        startEdgesAt = 0.65;
+      }
+
+      const recordedMeshSteps = this.maze.grafo.pasos.filter(
+        (p) => p.tipo === 'agregar_arista' && p.fase === 'malla',
       );
-      this.timeline = tl;
+      const meshSteps =
+        recordedMeshSteps.length > 0 ? recordedMeshSteps : this._buildFallbackMeshSteps();
+
+      const availDur = Math.max(0.5, this.stepDuration - startEdgesAt);
+      const slot = availDur / Math.max(1, meshSteps.length);
+      const edgeGrowDur = Math.max(slot, Math.min(0.18, slot * 1.6));
+      let prevVertex = null;
+
+      meshSteps.forEach((p, idx) => {
+        const em = this.edgeMeshes.get(edgeKey(p.v, p.w));
+        const vm = this.vertexMeshes[p.v];
+        if (!em) return;
+
+        const t = startEdgesAt + idx * slot;
+
+        if (vm && vm !== prevVertex) {
+          const prev = prevVertex;
+          animTl.to(
+            vm.scale,
+            {
+              x: 1.32,
+              y: 1.32,
+              z: 1.32,
+              duration: Math.max(0.06, slot),
+              overwrite: 'auto',
+              onStart: () => {
+                if (prev) {
+                  this._setVertexColor(prev, VIS_COLORS.vertex);
+                  prev.material.emissiveIntensity = 0.22;
+                }
+                this._setVertexColor(vm, VIS_COLORS.current);
+                vm.material.emissiveIntensity = 0.9;
+              },
+            },
+            t,
+          );
+          if (prev) {
+            animTl.to(
+              prev.scale,
+              { x: 1, y: 1, z: 1, duration: Math.max(0.06, slot), overwrite: 'auto' },
+              t,
+            );
+          }
+          prevVertex = vm;
+        }
+
+        animTl.fromTo(
+          em.scale,
+          { x: 0.001, y: 1, z: 1 },
+          {
+            x: 1,
+            y: 1,
+            z: 1,
+            duration: edgeGrowDur,
+            ease: 'power2.out',
+            immediateRender: false,
+            onStart: () => {
+              em.visible = true;
+              em.material.opacity = 1;
+              em.scale.x = 0.001;
+              this._setEdgeColor(em, VIS_COLORS.edge);
+              em.material.emissiveIntensity = 0.7;
+            },
+            onComplete: () => {
+              em.material.emissiveIntensity = 0.35;
+            },
+          },
+          t,
+        );
+      });
+
+      if (prevVertex) {
+        const lastV = prevVertex;
+        animTl.to(
+          lastV.scale,
+          {
+            x: 1,
+            y: 1,
+            z: 1,
+            duration: 0.2,
+            overwrite: 'auto',
+            onComplete: () => {
+              this._setVertexColor(lastV, VIS_COLORS.vertex);
+              lastV.material.emissiveIntensity = 0.22;
+            },
+          },
+          '>',
+        );
+      }
+
+      this._runStepTimeline(1, animTl, {
+        pauseBefore: 0,
+        onComplete: () => {
+          if (this.autoAdvance && !this.disposed) {
+            this.playStep2DFS();
+            return;
+          }
+          this.isPlaying = false;
+          this.onStepChange(1, false);
+        },
+      });
     }
   }
 
@@ -457,24 +631,10 @@ export class GraphMazeVisualizer {
 
     this._resetVisualState();
 
-    const tl = gsap.timeline({
-      onUpdate: () => {
-        this.onProgress(2, !tl.paused(), 0.25 + tl.progress() * 0.25);
-      },
-      onComplete: () => {
-        if (this.autoAdvance && !this.disposed) {
-          this.playStep3RoomsAndHoles();
-          return;
-        }
-        this.isPlaying = false;
-        this.onProgress(2, false, 0.5);
-        this.onStepChange(2, false);
-      },
-    });
-    this.timeline = tl;
+    const animTl = gsap.timeline();
 
     if (Math.abs(this.camera.fov - this.dollyFov) > 0.01) {
-      this._addDollyZoomToTimeline(tl, this.dollyFov, 0.75, 0);
+      this._addDollyZoomToTimeline(animTl, this.dollyFov, 0.75, 0);
     }
 
     const dfsSteps = this.maze.grafo.pasos.filter(
@@ -488,7 +648,9 @@ export class GraphMazeVisualizer {
       if (p.tipo === 'visitar_vertice') {
         const vm = this.vertexMeshes[p.v];
         const prev = prevVertex;
-        tl.to(
+        const t = animTl.duration();
+
+        animTl.to(
           vm.scale,
           {
             x: 1.38,
@@ -499,21 +661,25 @@ export class GraphMazeVisualizer {
               if (prev && prev !== vm) {
                 this._setVertexColor(prev, VIS_COLORS.vertex);
                 prev.material.emissiveIntensity = 0.25;
-                gsap.to(prev.scale, { x: 1, y: 1, z: 1, duration: stepDur });
               }
               this._setVertexColor(vm, VIS_COLORS.current);
               vm.material.emissiveIntensity = 0.9;
             },
           },
-          '>',
+          t,
         );
+        if (prev && prev !== vm) {
+          animTl.to(prev.scale, { x: 1, y: 1, z: 1, duration: stepDur }, t);
+        }
         prevVertex = vm;
       } else if (p.tipo === 'eliminar_arista') {
         const key = edgeKey(p.v, p.w);
         const em = this.edgeMeshes.get(key);
         const ew = this.edgeWallMeshes.get(key);
         if (!em) continue;
-        tl.to(
+
+        const tFade = animTl.duration();
+        animTl.to(
           em.material,
           {
             opacity: 0.95,
@@ -523,28 +689,37 @@ export class GraphMazeVisualizer {
               em.material.emissiveIntensity = 0.95;
             },
           },
-          '>',
-        ).to(em.material, {
-          opacity: 0,
-          duration: stepDur * 0.85,
-          onStart: () => {
-            if (ew) {
-              gsap.to(ew.scale, {
-                y: 1,
-                duration: Math.max(0.18, stepDur * 1.1),
-                ease: 'power2.out',
-              });
-            }
+          tFade,
+        );
+
+        const tHide = animTl.duration();
+        animTl.to(
+          em.material,
+          {
+            opacity: 0,
+            duration: stepDur * 0.85,
+            onComplete: () => {
+              em.visible = false;
+            },
           },
-          onComplete: () => {
-            em.visible = false;
-          },
-        });
+          tHide,
+        );
+        if (ew) {
+          animTl.to(
+            ew.scale,
+            {
+              y: 1,
+              duration: Math.max(0.18, stepDur * 1.1),
+              ease: 'power2.out',
+            },
+            tHide,
+          );
+        }
       }
     }
 
     if (prevVertex) {
-      tl.to(prevVertex.scale, {
+      animTl.to(prevVertex.scale, {
         x: 1,
         y: 1,
         z: 1,
@@ -555,9 +730,18 @@ export class GraphMazeVisualizer {
         },
       });
     }
-    if (this.autoAdvance) {
-      tl.to({}, { duration: 3.0 });
-    }
+
+    this._runStepTimeline(2, animTl, {
+      pauseBefore: this.autoAdvance ? this.dotPause : 0,
+      onComplete: () => {
+        if (this.autoAdvance && !this.disposed) {
+          this.playStep3RoomsAndHoles();
+          return;
+        }
+        this.isPlaying = false;
+        this.onStepChange(2, false);
+      },
+    });
 
     this.onStepChange(2, true);
   }
@@ -570,25 +754,11 @@ export class GraphMazeVisualizer {
     this._resetVisualState();
     this._applyStepsInstant((p) => p.tipo === 'eliminar_arista' && p.fase === 'dfs');
 
-    const tl = gsap.timeline({
-      onUpdate: () => {
-        this.onProgress(3, !tl.paused(), 0.5 + tl.progress() * 0.25);
-      },
-      onComplete: () => {
-        if (this.autoAdvance && !this.disposed) {
-          this.playStep4To3D(false);
-          return;
-        }
-        this.isPlaying = false;
-        this.onProgress(3, false, 0.75);
-        this.onStepChange(3, false);
-      },
-    });
-    this.timeline = tl;
+    const animTl = gsap.timeline();
 
     const roomAndHoleSteps = this.maze.grafo.pasos.filter(
       (p) =>
-        p.tipo === 'agregar_arista' ||
+        (p.tipo === 'agregar_arista' && p.fase === 'sala') ||
         p.tipo === 'probar_hueco' ||
         p.tipo === 'hueco_rechazado' ||
         p.tipo === 'hueco_confirmado',
@@ -600,28 +770,35 @@ export class GraphMazeVisualizer {
         const em = this.edgeMeshes.get(key);
         const ew = this.edgeWallMeshes.get(key);
         if (!em) continue;
-        tl.to(
+
+        const t = animTl.duration();
+        animTl.to(
           em.material,
           {
             opacity: 1,
             duration: 0.22,
             onStart: () => {
               em.visible = true;
-              em.scale.set(0.1, 1, 1);
+              em.scale.x = 0.001;
               this._setEdgeColor(em, VIS_COLORS.edge);
               em.material.emissiveIntensity = 0.85;
-              gsap.to(em.scale, { x: 1, y: 1, z: 1, duration: 0.24, ease: 'power2.out' });
-              if (ew) {
-                gsap.to(ew.scale, { y: 0, duration: 0.22, ease: 'power2.in' });
-              }
             },
           },
-          '>',
+          t,
         );
+        animTl.fromTo(
+          em.scale,
+          { x: 0.001, y: 1, z: 1 },
+          { x: 1, y: 1, z: 1, duration: 0.24, ease: 'power2.out', immediateRender: false },
+          t,
+        );
+        if (ew) {
+          animTl.to(ew.scale, { y: 0, duration: 0.22, ease: 'power2.in' }, t);
+        }
       } else if (p.tipo === 'probar_hueco') {
         const vm = this.vertexMeshes[p.v];
         if (!vm) continue;
-        tl.to(
+        animTl.to(
           vm.scale,
           {
             x: 1.4,
@@ -638,29 +815,32 @@ export class GraphMazeVisualizer {
       } else if (p.tipo === 'hueco_rechazado') {
         const vm = this.vertexMeshes[p.v];
         if (!vm) continue;
-        tl.to(vm.scale, {
-          x: 1.55,
-          y: 1.55,
-          z: 1.55,
-          duration: 0.16,
-          onStart: () => {
-            this._setVertexColor(vm, VIS_COLORS.danger);
-            vm.material.emissiveIntensity = 1.0;
-          },
-        }).to(vm.scale, {
-          x: 1,
-          y: 1,
-          z: 1,
-          duration: 0.26,
-          onComplete: () => {
-            this._setVertexColor(vm, VIS_COLORS.vertex);
-            vm.material.emissiveIntensity = 0.22;
-          },
-        });
+        animTl
+          .to(vm.scale, {
+            x: 1.55,
+            y: 1.55,
+            z: 1.55,
+            duration: 0.16,
+            onStart: () => {
+              this._setVertexColor(vm, VIS_COLORS.danger);
+              vm.material.emissiveIntensity = 1.0;
+            },
+          })
+          .to(vm.scale, {
+            x: 1,
+            y: 1,
+            z: 1,
+            duration: 0.26,
+            onComplete: () => {
+              this._setVertexColor(vm, VIS_COLORS.vertex);
+              vm.material.emissiveIntensity = 0.22;
+            },
+          });
       } else if (p.tipo === 'hueco_confirmado') {
         const vm = this.vertexMeshes[p.v];
         if (vm) {
-          tl.to(
+          const t = animTl.duration();
+          animTl.to(
             vm.material,
             {
               opacity: 0.18,
@@ -668,33 +848,47 @@ export class GraphMazeVisualizer {
               duration: 0.3,
               onStart: () => {
                 this._setVertexColor(vm, VIS_COLORS.hole);
-                gsap.to(vm.scale, { x: 0.55, y: 0.55, z: 0.55, duration: 0.3 });
-                if (Array.isArray(p.vecinos)) {
-                  for (const w of p.vecinos) {
-                    const em = this.edgeMeshes.get(edgeKey(p.v, w));
-                    if (em) {
-                      this._setEdgeColor(em, VIS_COLORS.danger);
-                      gsap.to(em.material, {
-                        opacity: 0,
-                        duration: 0.25,
-                        onComplete: () => {
-                          em.visible = false;
-                        },
-                      });
-                    }
-                  }
-                }
               },
             },
-            '>',
+            t,
           );
+          animTl.to(vm.scale, { x: 0.55, y: 0.55, z: 0.55, duration: 0.3 }, t);
+          if (Array.isArray(p.vecinos)) {
+            for (const w of p.vecinos) {
+              const em = this.edgeMeshes.get(edgeKey(p.v, w));
+              if (em) {
+                animTl.to(
+                  em.material,
+                  {
+                    opacity: 0,
+                    duration: 0.25,
+                    onStart: () => {
+                      if (em.visible) this._setEdgeColor(em, VIS_COLORS.danger);
+                    },
+                    onComplete: () => {
+                      em.visible = false;
+                    },
+                  },
+                  t,
+                );
+              }
+            }
+          }
         }
       }
     }
 
-    if (this.autoAdvance) {
-      tl.to({}, { duration: 3.0 });
-    }
+    this._runStepTimeline(3, animTl, {
+      pauseBefore: this.autoAdvance ? this.dotPause : 0,
+      onComplete: () => {
+        if (this.autoAdvance && !this.disposed) {
+          this.playStep4To3D(false);
+          return;
+        }
+        this.isPlaying = false;
+        this.onStepChange(3, false);
+      },
+    });
 
     this.onStepChange(3, true);
   }
@@ -733,8 +927,7 @@ export class GraphMazeVisualizer {
         },
         onUpdate: () => {
           if (!state.initialized) return;
-          const dist =
-            state.visibleHeight / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+          const dist = state.visibleHeight / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
           cam.position.copy(state.target).addScaledVector(state.dir, dist);
           cam.updateProjectionMatrix();
         },
@@ -785,6 +978,7 @@ export class GraphMazeVisualizer {
       this.camera.lookAt(this.lookTarget);
       this.orbitActive = true;
       this.isPlaying = false;
+      this.onProgress(4, false, 1.0);
       this.onStepChange(4, false);
       return;
     }
@@ -797,23 +991,7 @@ export class GraphMazeVisualizer {
     const wrappedTotal = ((((startRootY + startSpinY) % twoPi) + twoPi * 1.5) % twoPi) - Math.PI;
     const targetFlatSpinY = startSpinY + startRootY - wrappedTotal;
 
-    const tl = gsap.timeline({
-      onUpdate: () => {
-        this.camera.lookAt(this.lookTarget);
-        this.onProgress(4, !tl.paused(), 0.75 + tl.progress() * 0.25);
-      },
-      onComplete: () => {
-        this.isPlaying = false;
-        this.onProgress(4, false, 1.0);
-        this.onStepChange(4, false);
-        if (this.autoAdvance && !this.disposed) {
-          this.onFinishToHero();
-        } else {
-          this.orbitActive = true;
-        }
-      },
-    });
-    this.timeline = tl;
+    const animTl = gsap.timeline();
 
     const fovState = {
       invTan: 1 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)),
@@ -821,7 +999,8 @@ export class GraphMazeVisualizer {
     const targetInvTan = 1 / Math.tan(THREE.MathUtils.degToRad(this.defaultFov / 2));
 
     // 1. Acostar el grafo al plano XZ y alinear ambos ejes Y con el mundo
-    tl.to(this.rootGroup.rotation, { x: 0, y: 0, duration: 1.15, ease: 'power3.inOut' }, 0)
+    animTl
+      .to(this.rootGroup.rotation, { x: 0, y: 0, duration: 1.15, ease: 'power3.inOut' }, 0)
       .to(this.spinGroup.rotation, { y: targetFlatSpinY, duration: 1.15, ease: 'power3.inOut' }, 0)
       .to(
         this.camera.position,
@@ -860,32 +1039,33 @@ export class GraphMazeVisualizer {
     // ... el resto de playStep4To3D (pasos 2, 3, 4 y 5) queda igual
 
     // 2. Show floors only on active/walkable vertices
-    tl.to(
+    animTl.to(
       this.floorMeshes.map((f) => f.material),
       { opacity: 1, duration: 0.45, stagger: 0.01 },
       '-=0.35',
     );
-    tl.to(
+    animTl.to(
       this.floorMeshes.map((f) => f.scale),
       { x: 1, z: 1, duration: 0.45, stagger: 0.01, ease: 'back.out(1.4)' },
       '<',
     );
 
     // 3. Grow walls smoothly from the floor
-    tl.to(
+    animTl.to(
       this.wallMeshes.map((w) => w.scale),
       { y: 1, duration: 0.7, stagger: 0.004, ease: 'power2.out' },
       '-=0.15',
     );
 
     // 4. Brief zoom into one representative cell (edge = open, no edge = wall)
-    tl.to(this.camera.position, {
-      x: rx + 3.4,
-      y: 4.8,
-      z: rz + 4.2,
-      duration: 1.0,
-      ease: 'power2.inOut',
-    })
+    animTl
+      .to(this.camera.position, {
+        x: rx + 3.4,
+        y: 4.8,
+        z: rz + 4.2,
+        duration: 1.0,
+        ease: 'power2.inOut',
+      })
       .to(this.lookTarget, { x: rx, y: 0.8, z: rz, duration: 1.0, ease: 'power2.inOut' }, '<')
       .to({}, { duration: 1.1 })
       // 5. Pull back smoothly to orbit the entire 3D labyrinth
@@ -907,8 +1087,23 @@ export class GraphMazeVisualizer {
           ease: 'power2.inOut',
         },
         '<',
-      )
-      .to({}, { duration: 3.0 });
+      );
+
+    this._runStepTimeline(4, animTl, {
+      pauseBefore: this.autoAdvance ? this.dotPause : 0,
+      onUpdate: () => {
+        this.camera.lookAt(this.lookTarget);
+      },
+      onComplete: () => {
+        this.isPlaying = false;
+        this.onStepChange(4, false);
+        if (this.autoAdvance && !this.disposed) {
+          this.onFinishToHero();
+        } else {
+          this.orbitActive = true;
+        }
+      },
+    });
     this.onStepChange(4, true);
   }
 
@@ -958,7 +1153,7 @@ export class GraphMazeVisualizer {
     if (!this.timeline) {
       if (this.currentStep === 1) {
         this.autoAdvance = true;
-        this.playStep2DFS();
+        this.goToStep1(false, true);
       } else if (this.currentStep === 2) {
         this.autoAdvance = true;
         this.playStep3RoomsAndHoles();
@@ -984,8 +1179,8 @@ export class GraphMazeVisualizer {
 
   prevStep() {
     this.autoAdvance = false;
-    if (this.currentStep <= 1) this.goToStep1(true, false);
-    else if (this.currentStep === 2) this.goToStep1(true, false);
+    if (this.currentStep <= 1) this.goToStep1(false, true);
+    else if (this.currentStep === 2) this.goToStep1(false, true);
     else if (this.currentStep === 3) this.playStep2DFS();
     else this.playStep3RoomsAndHoles();
   }

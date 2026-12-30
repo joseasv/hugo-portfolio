@@ -1852,25 +1852,42 @@ body.is-one-page {
   block-size: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #2dd4bf, #38bdf8);
-  transition: inline-size 0.08s linear;
+  transition: none;
 }
 
 .vis-progress-dots {
   position: absolute;
   inset-inline: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  inset-block: 0;
   pointer-events: none;
 }
 
 .vis-dot {
+  position: absolute;
+  inset-block-start: 50%;
+  transform: translate(-50%, -50%);
   inline-size: 12px;
   block-size: 12px;
   border-radius: 50%;
   background: #0f172a;
   border: 2px solid rgba(148, 163, 184, 0.6);
   transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.vis-dot[data-step-dot='1'] {
+  inset-inline-start: 0%;
+}
+
+.vis-dot[data-step-dot='2'] {
+  inset-inline-start: 25%;
+}
+
+.vis-dot[data-step-dot='3'] {
+  inset-inline-start: 50%;
+}
+
+.vis-dot[data-step-dot='4'] {
+  inset-inline-start: 75%;
 }
 
 .vis-dot.is-complete {
@@ -1881,7 +1898,7 @@ body.is-one-page {
 .vis-dot.is-active {
   background: #38bdf8;
   border-color: #e0f2fe;
-  transform: scale(1.22);
+  transform: translate(-50%, -50%) scale(1.22);
 }
 
 .vis-hero {

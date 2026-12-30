@@ -29,22 +29,22 @@ export class GrafoMallaLaberinto {
     this.activo = Array.from({ length: numVertices }).fill(true);
 
     /* Llenar el grafo con las aristas dispuestas para formar una malla */
+    // Activar el registro de pasos desde la construcción de la malla
+    this._registrando = true;
+
     for (let i = 0; i < filas; i++) {
       for (let j = 0; j < columnas; j++) {
         const v = i * columnas + j;
 
         if (j !== columnas - 1) {
-          this.agregarArista(v, v + 1); // Arista a la derecha
+          this.agregarArista(v, v + 1, true, 'malla'); // Arista a la derecha
         }
 
         if (i !== filas - 1) {
-          this.agregarArista(v, v + columnas); // Arista hacia abajo
+          this.agregarArista(v, v + columnas, true, 'malla'); // Arista hacia abajo
         }
       }
     }
-
-    // Activar el registro de pasos a partir del DFS aleatorio
-    this._registrando = true;
 
     // Llamada para la ejecución del recorrido en profundidad aleatorio
     // Este recorrido va a eliminar aristas para producir un laberinto
@@ -60,12 +60,12 @@ export class GrafoMallaLaberinto {
     this._registrando = false;
   }
 
-  agregarArista(v, w, registrar = false) {
+  agregarArista(v, w, registrar = false, fase = 'sala') {
     const existia = this.ady[v][w] === 1;
     this.ady[v][w] = 1;
     this.ady[w][v] = 1;
     if (registrar && this._registrando && !existia) {
-      this.pasos.push({ tipo: 'agregar_arista', v, w, fase: 'sala' });
+      this.pasos.push({ tipo: 'agregar_arista', v, w, fase });
     }
   }
 
