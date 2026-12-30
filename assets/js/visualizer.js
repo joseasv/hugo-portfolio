@@ -65,6 +65,9 @@ export class GraphMazeVisualizer {
 
     this.vertexMeshes = [];
     this.edgeMeshes = new Map();
+    this.edgeProgressMeshes = new Map();
+    this.edgeLen = CELL_SIZE - 0.5;
+    this.edgeOffset = (CELL_SIZE - this.edgeLen) / 2;
     this.edgeWallMeshes = new Map();
     this.outerWallMeshes = [];
     this.floorMeshes = [];
@@ -109,9 +112,11 @@ export class GraphMazeVisualizer {
 
     // Shared geometries
     const vertexGeo = new THREE.SphereGeometry(0.42, 16, 12);
-    const edgeLen = CELL_SIZE - 0.5;
+    const edgeLen = this.edgeLen;
     const edgeGeo = new THREE.BoxGeometry(edgeLen, 0.14, 0.14);
     edgeGeo.translate(edgeLen / 2, 0, 0); // pivote en el vértice origen
+    const edgeProgressGeo = new THREE.BoxGeometry(edgeLen, 0.18, 0.18);
+    edgeProgressGeo.translate(edgeLen / 2, 0, 0); // pivote en el vértice origen (sin z-fighting)
     const floorGeo = new THREE.BoxGeometry(CELL_SIZE - 0.08, 0.12, CELL_SIZE - 0.08);
     const wallGeo = new THREE.BoxGeometry(CELL_SIZE, WALL_HEIGHT * 0.72, 0.28);
     wallGeo.translate(0, (WALL_HEIGHT * 0.72) / 2, 0); // pivot at bottom so scale.y grows from floor
@@ -178,6 +183,25 @@ export class GraphMazeVisualizer {
           mesh.rotation.y = rotY;
           this.content.add(mesh);
           this.edgeMeshes.set(edgeKey(v, w), mesh);
+
+          // Superposición de progreso para el recorrido en profundidad (DFS)
+          const pMat = new THREE.MeshStandardMaterial({
+            color: VIS_COLORS.current,
+            emissive: VIS_COLORS.current,
+            emissiveIntensity: 0.9,
+            roughness: 0.3,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+          });
+          const pMesh = new THREE.Mesh(edgeProgressGeo, pMat);
+          pMesh.position.set(vx, 0.12, vz);
+          pMesh.rotation.y = rotY;
+          pMesh.scale.set(0.001, 1, 1);
+          pMesh.visible = false;
+          pMesh.renderOrder = 1;
+          this.content.add(pMesh);
+          this.edgeProgressMeshes.set(edgeKey(v, w), pMesh);
 
           // Internal wall corresponding to this edge (hidden initially; grows when DFS removes the edge)
           const wMat = new THREE.MeshStandardMaterial({
@@ -385,6 +409,12 @@ export class GraphMazeVisualizer {
       e.material.emissiveIntensity = 0.35;
       e.scale.set(1, 1, 1);
       e.visible = true;
+    }
+    for (const pm of this.edgeProgressMeshes.values()) {
+      pm.visible = false;
+      pm.material.opacity = 0;
+      pm.material.emissiveIntensity = 0.9;
+      pm.scale.set(0.001, 1, 1);
     }
     for (const ew of this.edgeWallMeshes.values()) {
       ew.scale.set(1, 0, 1);
@@ -641,37 +671,136 @@ export class GraphMazeVisualizer {
       (p) => p.tipo === 'visitar_vertice' || (p.tipo === 'eliminar_arista' && p.fase === 'dfs'),
     );
 
+    const size = this.maze.size;
+    const predecesores = this.maze.grafo.predecesores;
     const stepDur = Math.max(0.09, Math.min(0.22, 6.0 / Math.max(1, dfsSteps.length)));
+    const edgeGrowDur = stepDur * 1.45;
+    const arriveDur = stepDur * 0.45;
+    const usedProgressMeshes = [];
     let prevVertex = null;
+    let prevVertexIdx = -1;
 
     for (const p of dfsSteps) {
       if (p.tipo === 'visitar_vertice') {
         const vm = this.vertexMeshes[p.v];
         const prev = prevVertex;
-        const t = animTl.duration();
+        const parentV = Array.isArray(predecesores) ? predecesores[p.v] : -1;
+        const key = parentV >= 0 ? edgeKey(parentV, p.v) : null;
+        const pm = key ? this.edgeProgressMeshes.get(key) : null;
+        const tStart = animTl.duration();
 
-        animTl.to(
-          vm.scale,
-          {
-            x: 1.38,
-            y: 1.38,
-            z: 1.38,
-            duration: stepDur,
-            onStart: () => {
-              if (prev && prev !== vm) {
-                this._setVertexColor(prev, VIS_COLORS.vertex);
-                prev.material.emissiveIntensity = 0.25;
-              }
-              this._setVertexColor(vm, VIS_COLORS.current);
-              vm.material.emissiveIntensity = 0.9;
+        if (pm && parentV >= 0) {
+          const parentVm = this.vertexMeshes[parentV];
+          const px = parentV % size;
+          const pz = Math.floor(parentV / size);
+          const dx = (p.v % size) - px;
+          const dz = Math.floor(p.v / size) - pz;
+
+          pm.position.set(
+            px * CELL_SIZE + dx * this.edgeOffset,
+            0.12,
+            pz * CELL_SIZE + dz * this.edgeOffset,
+          );
+          pm.rotation.y = Math.atan2(-dz, dx);
+          usedProgressMeshes.push(pm);
+
+          // Si hubo retroceso (backtrack), mueve el foco al vértice padre antes de extender la arista
+          if (prev && prevVertexIdx !== parentV && parentVm) {
+            const backtrackDur = Math.min(edgeGrowDur * 0.5, stepDur);
+            animTl.to(prev.scale, { x: 1, y: 1, z: 1, duration: backtrackDur }, tStart);
+            animTl.to(
+              parentVm.scale,
+              {
+                x: 1.38,
+                y: 1.38,
+                z: 1.38,
+                duration: backtrackDur,
+                onStart: () => {
+                  this._setVertexColor(prev, VIS_COLORS.vertex);
+                  prev.material.emissiveIntensity = 0.25;
+                  this._setVertexColor(parentVm, VIS_COLORS.current);
+                  parentVm.material.emissiveIntensity = 0.9;
+                },
+              },
+              tStart,
+            );
+          }
+
+          // Progreso continuo de la arista desde parentV hasta p.v
+          animTl.fromTo(
+            pm.scale,
+            { x: 0.001, y: 1, z: 1 },
+            {
+              x: 1,
+              y: 1,
+              z: 1,
+              duration: edgeGrowDur,
+              ease: 'none',
+              immediateRender: false,
+              onStart: () => {
+                pm.visible = true;
+                pm.material.opacity = 1;
+                pm.material.emissiveIntensity = 0.95;
+              },
+              onComplete: () => {
+                pm.material.emissiveIntensity = 0.62;
+              },
             },
-          },
-          t,
-        );
-        if (prev && prev !== vm) {
-          animTl.to(prev.scale, { x: 1, y: 1, z: 1, duration: stepDur }, t);
+            tStart,
+          );
+
+          // Al llegar la arista, ilumina el vértice destino y apaga el de salida
+          const tArrive = tStart + edgeGrowDur;
+          const leaveVm = parentVm || prev;
+          animTl.to(
+            vm.scale,
+            {
+              x: 1.38,
+              y: 1.38,
+              z: 1.38,
+              duration: arriveDur,
+              onStart: () => {
+                if (leaveVm && leaveVm !== vm) {
+                  this._setVertexColor(leaveVm, VIS_COLORS.vertex);
+                  leaveVm.material.emissiveIntensity = 0.25;
+                }
+                this._setVertexColor(vm, VIS_COLORS.current);
+                vm.material.emissiveIntensity = 0.9;
+              },
+            },
+            tArrive,
+          );
+          if (leaveVm && leaveVm !== vm) {
+            animTl.to(leaveVm.scale, { x: 1, y: 1, z: 1, duration: arriveDur }, tArrive);
+          }
+        } else {
+          // Vértice raíz del DFS (sin arista padre)
+          const rootDur = stepDur * 0.7;
+          animTl.to(
+            vm.scale,
+            {
+              x: 1.38,
+              y: 1.38,
+              z: 1.38,
+              duration: rootDur,
+              onStart: () => {
+                if (prev && prev !== vm) {
+                  this._setVertexColor(prev, VIS_COLORS.vertex);
+                  prev.material.emissiveIntensity = 0.25;
+                }
+                this._setVertexColor(vm, VIS_COLORS.current);
+                vm.material.emissiveIntensity = 0.9;
+              },
+            },
+            tStart,
+          );
+          if (prev && prev !== vm) {
+            animTl.to(prev.scale, { x: 1, y: 1, z: 1, duration: rootDur }, tStart);
+          }
         }
+
         prevVertex = vm;
+        prevVertexIdx = p.v;
       } else if (p.tipo === 'eliminar_arista') {
         const key = edgeKey(p.v, p.w);
         const em = this.edgeMeshes.get(key);
@@ -679,6 +808,30 @@ export class GraphMazeVisualizer {
         if (!em) continue;
 
         const tFade = animTl.duration();
+        const activeVm = this.vertexMeshes[p.v];
+        if (activeVm && prevVertex && prevVertexIdx !== p.v) {
+          const prev = prevVertex;
+          animTl.to(prev.scale, { x: 1, y: 1, z: 1, duration: stepDur * 0.55 }, tFade);
+          animTl.to(
+            activeVm.scale,
+            {
+              x: 1.38,
+              y: 1.38,
+              z: 1.38,
+              duration: stepDur * 0.55,
+              onStart: () => {
+                this._setVertexColor(prev, VIS_COLORS.vertex);
+                prev.material.emissiveIntensity = 0.25;
+                this._setVertexColor(activeVm, VIS_COLORS.current);
+                activeVm.material.emissiveIntensity = 0.9;
+              },
+            },
+            tFade,
+          );
+          prevVertex = activeVm;
+          prevVertexIdx = p.v;
+        }
+
         animTl.to(
           em.material,
           {
@@ -718,17 +871,46 @@ export class GraphMazeVisualizer {
       }
     }
 
+    // Pausa breve con todo el recorrido iluminado antes de volver al color original
+    const tFadeBack = animTl.duration() + stepDur * 2.0;
+    const fadeBackDur = Math.max(0.8, stepDur * 5.0);
+
     if (prevVertex) {
-      animTl.to(prevVertex.scale, {
-        x: 1,
-        y: 1,
-        z: 1,
-        duration: 0.3,
-        onComplete: () => {
-          this._setVertexColor(prevVertex, VIS_COLORS.vertex);
-          prevVertex.material.emissiveIntensity = 0.25;
+      const lastVertex = prevVertex;
+      animTl.to(
+        lastVertex.scale,
+        {
+          x: 1,
+          y: 1,
+          z: 1,
+          duration: fadeBackDur,
+          onComplete: () => {
+            this._setVertexColor(lastVertex, VIS_COLORS.vertex);
+            lastVertex.material.emissiveIntensity = 0.22;
+          },
         },
-      });
+        tFadeBack,
+      );
+    }
+
+    if (usedProgressMeshes.length > 0) {
+      animTl.fromTo(
+        usedProgressMeshes.map((pm) => pm.material),
+        { opacity: 1, emissiveIntensity: 0.62 },
+        {
+          opacity: 0,
+          emissiveIntensity: 0.35,
+          duration: fadeBackDur,
+          ease: 'power2.inOut',
+          immediateRender: false,
+          onComplete: () => {
+            for (const pm of usedProgressMeshes) {
+              pm.visible = false;
+            }
+          },
+        },
+        tFadeBack,
+      );
     }
 
     this._runStepTimeline(2, animTl, {
