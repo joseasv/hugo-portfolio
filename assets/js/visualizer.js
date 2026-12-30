@@ -437,6 +437,7 @@ export class GraphMazeVisualizer {
       this.rootGroup.rotation.order = 'YXZ';
       this.rootGroup.rotation.set(this.targetRotX, this.cameraAngleY, 0);
       this.spinGroup.rotation.set(0, this.targetSpinY, 0);
+      this._dollyZoomTo(5, 0.75);
       tl.to(fadeMats, { opacity: 1, duration: 0.65, ease: 'power2.out' }, 0).to(
         {},
         { duration: 3.0 },
@@ -690,6 +691,28 @@ export class GraphMazeVisualizer {
     this.onStepChange(3, true);
   }
 
+  _dollyZoomTo(targetFov, duration = 0.85) {
+    const cam = this.camera;
+    const target = new THREE.Vector3(this.center, -7.8, this.center);
+    const dir = cam.position.clone().sub(target);
+    const dist0 = dir.length();
+    if (dist0 < 0.001) return;
+    dir.normalize();
+    const visibleHeight = 2 * dist0 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+
+    gsap.killTweensOf(cam, 'fov');
+    gsap.to(cam, {
+      fov: targetFov,
+      duration,
+      ease: 'power2.inOut',
+      onUpdate: () => {
+        const dist = visibleHeight / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+        cam.position.copy(target).addScaledVector(dir, dist);
+        cam.updateProjectionMatrix();
+      },
+    });
+  }
+
   playStep4To3D(skipIntro = false) {
     this._killTimeline();
     this.currentStep = 4;
@@ -698,6 +721,11 @@ export class GraphMazeVisualizer {
     this.visLight.visible = true;
     this.scene.background = new THREE.Color(VIS_COLORS.bg);
     this.scene.fog = null;
+
+    // Restore 3D perspective smoothly when laying the maze flat
+    if (this.camera.fov < 61) {
+      this._dollyZoomTo(62, skipIntro ? 0.01 : 1.0);
+    }
 
     this._applyFinalGraphState();
 

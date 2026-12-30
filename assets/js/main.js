@@ -78,7 +78,7 @@ async function initDungeonApp(app) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   canvasWrap.appendChild(renderer.domElement);
 
-  const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 140);
+  const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 800);
   const scene = new THREE.Scene();
 
   const composer = new EffectComposer(renderer);
