@@ -14,7 +14,7 @@ title: "Academia y Charlas"
 - **Computación Gráfica**: Implementacion de un rasterizador 2D con Raylib mediante buffers y un renderizador 3D con Sokol.
 - **Introducción al Desarrollo de Videojuegos (Electiva)**: Arquitectura de bucles de juego, mecánicas y prototipado interactivo.
 
-## Ultimas tesis resaltantes
+## Últimas tesis resaltantes
 
 - **Inteligencia artificial para Tetris empleando el método Monte Carlo**: Análisis y propuesta de una variación del método de MonteCarlo para la IA de un oponente controlado por la computadora en un juego de Tetris. Se usó el juego Nullpomino para probar las variantes.
 - **Comparación de las arquitecturas AoS (Fat Struct) vs. SOA nativo de Odin vs. ECS por Arquetipos**
