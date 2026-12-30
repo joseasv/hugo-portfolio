@@ -31,6 +31,8 @@ export class GraphMazeVisualizer {
     this.cameraAngleY = options.cameraAngleY ?? 0;
     this.targetSpinY = options.targetSpinY ?? 0;
     this.targetRotX = options.targetRotX ?? Math.PI / 2;
+    this.defaultFov = options.defaultFov ?? 62;
+    this.dollyFov = options.dollyFov ?? 20;
 
     const size = maze.size;
     this.center = ((size - 1) * CELL_SIZE) / 2;
@@ -283,6 +285,7 @@ export class GraphMazeVisualizer {
       this.orbitTween = null;
     }
     gsap.killTweensOf(this.camera.position);
+    gsap.killTweensOf(this.camera, 'fov');
     gsap.killTweensOf(this.lookTarget);
     gsap.killTweensOf(this.rootGroup.rotation);
     gsap.killTweensOf(this.spinGroup.rotation);
@@ -388,6 +391,7 @@ export class GraphMazeVisualizer {
   goToStep1(autoSetCamera = true, playAuto = false) {
     if (autoSetCamera) {
       this._killTimeline();
+      this._setFovInstant(this.defaultFov);
       this.camera.position.copy(this.initialCameraPos);
       this.camera.quaternion.copy(this.initialCameraQuat);
       this.lookTarget.copy(this.initialLookTarget);
@@ -437,7 +441,7 @@ export class GraphMazeVisualizer {
       this.rootGroup.rotation.order = 'YXZ';
       this.rootGroup.rotation.set(this.targetRotX, this.cameraAngleY, 0);
       this.spinGroup.rotation.set(0, this.targetSpinY, 0);
-      this._dollyZoomTo(5, 0.75);
+      this._addDollyZoomToTimeline(tl, this.dollyFov, 0.75, 0);
       tl.to(fadeMats, { opacity: 1, duration: 0.65, ease: 'power2.out' }, 0).to(
         {},
         { duration: 3.0 },
@@ -468,6 +472,10 @@ export class GraphMazeVisualizer {
       },
     });
     this.timeline = tl;
+
+    if (Math.abs(this.camera.fov - this.dollyFov) > 0.01) {
+      this._addDollyZoomToTimeline(tl, this.dollyFov, 0.75, 0);
+    }
 
     const dfsSteps = this.maze.grafo.pasos.filter(
       (p) => p.tipo === 'visitar_vertice' || (p.tipo === 'eliminar_arista' && p.fase === 'dfs'),
@@ -691,26 +699,48 @@ export class GraphMazeVisualizer {
     this.onStepChange(3, true);
   }
 
-  _dollyZoomTo(targetFov, duration = 0.85) {
-    const cam = this.camera;
-    const target = new THREE.Vector3(this.center, -7.8, this.center);
-    const dir = cam.position.clone().sub(target);
-    const dist0 = dir.length();
-    if (dist0 < 0.001) return;
-    dir.normalize();
-    const visibleHeight = 2 * dist0 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+  _setFovInstant(fov) {
+    gsap.killTweensOf(this.camera, 'fov');
+    this.camera.fov = fov;
+    this.camera.updateProjectionMatrix();
+  }
 
-    gsap.killTweensOf(cam, 'fov');
-    gsap.to(cam, {
-      fov: targetFov,
-      duration,
-      ease: 'power2.inOut',
-      onUpdate: () => {
-        const dist = visibleHeight / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
-        cam.position.copy(target).addScaledVector(dir, dist);
-        cam.updateProjectionMatrix();
+  _addDollyZoomToTimeline(tl, targetFov, duration, position = 0) {
+    const cam = this.camera;
+    const state = {
+      initialized: false,
+      target: null,
+      dir: null,
+      visibleHeight: 0,
+    };
+
+    tl.to(
+      cam,
+      {
+        fov: targetFov,
+        duration,
+        ease: 'power2.inOut',
+        onStart: () => {
+          const target = this.lookTarget.clone();
+          const dir = cam.position.clone().sub(target);
+          const dist0 = dir.length();
+          if (dist0 < 0.001) return;
+          dir.normalize();
+          state.target = target;
+          state.dir = dir;
+          state.visibleHeight = 2 * dist0 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+          state.initialized = true;
+        },
+        onUpdate: () => {
+          if (!state.initialized) return;
+          const dist =
+            state.visibleHeight / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+          cam.position.copy(state.target).addScaledVector(state.dir, dist);
+          cam.updateProjectionMatrix();
+        },
       },
-    });
+      position,
+    );
   }
 
   playStep4To3D(skipIntro = false) {
@@ -721,11 +751,6 @@ export class GraphMazeVisualizer {
     this.visLight.visible = true;
     this.scene.background = new THREE.Color(VIS_COLORS.bg);
     this.scene.fog = null;
-
-    // Restore 3D perspective smoothly when laying the maze flat
-    if (this.camera.fov < 61) {
-      this._dollyZoomTo(62, skipIntro ? 0.01 : 1.0);
-    }
 
     this._applyFinalGraphState();
 
@@ -741,6 +766,7 @@ export class GraphMazeVisualizer {
     const orbitY = span * 0.65 + 4;
 
     if (skipIntro) {
+      this._setFovInstant(this.defaultFov);
       this.rootGroup.rotation.set(0, 0, 0);
       this.spinGroup.rotation.set(0, 0, 0);
       for (const f of this.floorMeshes) {
@@ -789,6 +815,11 @@ export class GraphMazeVisualizer {
     });
     this.timeline = tl;
 
+    const fovState = {
+      invTan: 1 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)),
+    };
+    const targetInvTan = 1 / Math.tan(THREE.MathUtils.degToRad(this.defaultFov / 2));
+
     // 1. Acostar el grafo al plano XZ y alinear ambos ejes Y con el mundo
     tl.to(this.rootGroup.rotation, { x: 0, y: 0, duration: 1.15, ease: 'power3.inOut' }, 0)
       .to(this.spinGroup.rotation, { y: targetFlatSpinY, duration: 1.15, ease: 'power3.inOut' }, 0)
@@ -806,6 +837,23 @@ export class GraphMazeVisualizer {
       .to(
         this.lookTarget,
         { x: this.center, y: 0.4, z: this.center, duration: 1.15, ease: 'power3.inOut' },
+        0,
+      )
+      .to(
+        fovState,
+        {
+          invTan: targetInvTan,
+          duration: 1.15,
+          ease: 'power3.inOut',
+          onUpdate: () => {
+            this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(1 / fovState.invTan));
+            this.camera.updateProjectionMatrix();
+          },
+          onComplete: () => {
+            this.camera.fov = this.defaultFov;
+            this.camera.updateProjectionMatrix();
+          },
+        },
         0,
       );
 
@@ -866,6 +914,7 @@ export class GraphMazeVisualizer {
 
   enterOrbit() {
     this._killTimeline();
+    this._setFovInstant(this.defaultFov);
     this.currentStep = 4;
     this.rootGroup.visible = true;
     this.visLight.visible = true;
@@ -898,6 +947,7 @@ export class GraphMazeVisualizer {
 
   hideForExplore() {
     this._killTimeline();
+    this._setFovInstant(this.defaultFov);
     this.currentStep = 5;
     this.rootGroup.visible = false;
     this.visLight.visible = false;
@@ -968,6 +1018,7 @@ export class GraphMazeVisualizer {
   dispose() {
     this.disposed = true;
     this._killTimeline();
+    this._setFovInstant(this.defaultFov);
     this.scene.remove(this.rootGroup);
     this.scene.remove(this.visLight);
   }

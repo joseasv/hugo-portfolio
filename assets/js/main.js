@@ -78,7 +78,8 @@ async function initDungeonApp(app) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   canvasWrap.appendChild(renderer.domElement);
 
-  const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 800);
+  const HERO_FOV = 62;
+  const camera = new THREE.PerspectiveCamera(HERO_FOV, 1, 0.1, 800);
   const scene = new THREE.Scene();
 
   const composer = new EffectComposer(renderer);
@@ -136,6 +137,9 @@ async function initDungeonApp(app) {
     if (!maze) return;
     gsap.killTweensOf(camera.position);
     gsap.killTweensOf(camera.rotation);
+    gsap.killTweensOf(camera, 'fov');
+    camera.fov = HERO_FOV;
+    camera.updateProjectionMatrix();
     const { pos, target } = getHeroCameraPose();
     camera.position.copy(pos);
     camera.lookAt(target);
@@ -681,6 +685,7 @@ async function initDungeonApp(app) {
     updatePrompt();
 
     if (startInHero) {
+      if (skyDome) skyDome.visible = true;
       scene.background = new THREE.Color(0x93c5fd);
       setShaderMode('diorama', true);
       updateVisUI(0, false);
@@ -688,6 +693,7 @@ async function initDungeonApp(app) {
       return;
     }
 
+    if (skyDome) skyDome.visible = false;
     setShaderMode('visualizer', false);
     visualizer = new GraphMazeVisualizer(scene, camera, maze, updateVisUI, {
       autoAdvance: !jumpStraightTo3D,
@@ -713,6 +719,7 @@ async function initDungeonApp(app) {
               visualizer = null;
             }
             setHeroCamera();
+            if (skyDome) skyDome.visible = true;
             dungeonGroup.visible = true;
             setGroupOpacity(dungeonGroup, 0);
             const fadeInMaze = { op: 0 };
@@ -764,6 +771,11 @@ async function initDungeonApp(app) {
     scene.background = new THREE.Color(0x93c5fd);
     setShaderMode('explore', false);
 
+    gsap.killTweensOf(camera, 'fov');
+    camera.fov = HERO_FOV;
+    camera.updateProjectionMatrix();
+    if (skyDome) skyDome.visible = true;
+
     gsap.to(camera.position, {
       x: cx,
       y: 1.56,
@@ -792,13 +804,18 @@ async function initDungeonApp(app) {
     isHeroOrbit = false;
     gsap.killTweensOf(camera.position);
     gsap.killTweensOf(camera.rotation);
+    gsap.killTweensOf(camera, 'fov');
+    camera.fov = HERO_FOV;
+    camera.updateProjectionMatrix();
     if (chronicleDrawer) chronicleDrawer.classList.remove('is-open');
     if (promptBtn) promptBtn.hidden = true;
     if (visualizer) {
+      if (skyDome) skyDome.visible = false;
       dungeonGroup.visible = false;
       setShaderMode('visualizer', false);
       visualizer.enterOrbit();
     } else {
+      if (skyDome) skyDome.visible = true;
       dungeonGroup.visible = true;
       setShaderMode('diorama', false);
       const { pos, target } = getHeroCameraPose();
