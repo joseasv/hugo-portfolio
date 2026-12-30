@@ -28,19 +28,29 @@ export class GraphMazeVisualizer {
     this.onProgress = options.onProgress || (() => {});
     this.onFinishToHero = options.onFinishToHero || (() => {});
     this.targetRotY = options.targetRotY ?? 0;
+    this.cameraAngleY = options.cameraAngleY ?? 0;
+    this.targetSpinY = options.targetSpinY ?? 0;
     this.targetRotX = options.targetRotX ?? Math.PI / 2;
-
-    this.rootGroup = new THREE.Group();
-    this.rootGroup.name = 'graph_visualizer_root';
 
     const size = maze.size;
     this.center = ((size - 1) * CELL_SIZE) / 2;
+
+    this.initialCameraPos = camera.position.clone();
+    this.initialCameraQuat = camera.quaternion.clone();
+    this.initialLookTarget = this._computeInitialLookTarget();
+    this.lookTarget = this.initialLookTarget.clone();
+
+    this.rootGroup = new THREE.Group();
+    this.rootGroup.name = 'graph_visualizer_root';
+    this.rootGroup.rotation.order = 'YXZ';
     this.rootGroup.position.set(this.center, 0, this.center);
 
-    // Local content centered around (0, 0, 0) so tilting to/from 2D pivots cleanly
+    this.spinGroup = new THREE.Group();
+    this.rootGroup.add(this.spinGroup);
+
     this.content = new THREE.Group();
     this.content.position.set(-this.center, 0, -this.center);
-    this.rootGroup.add(this.content);
+    this.spinGroup.add(this.content);
 
     this.vertexMeshes = [];
     this.edgeMeshes = new Map();
@@ -54,7 +64,6 @@ export class GraphMazeVisualizer {
     this.isPlaying = false;
     this.autoAdvance = Boolean(options.autoAdvance);
     this.timeline = null;
-    this.lookTarget = new THREE.Vector3(this.center, 0, this.center);
     this.disposed = false;
 
     this._buildReusableObjects();
@@ -65,6 +74,21 @@ export class GraphMazeVisualizer {
     } else {
       this.goToStep1(shouldAutoSetCamera, false);
     }
+  }
+
+  _computeInitialLookTarget() {
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    const dHoriz = Math.hypot(
+      this.center - this.camera.position.x,
+      this.center - this.camera.position.z,
+    );
+    const dirHoriz = Math.hypot(dir.x, dir.z);
+    if (dirHoriz > 1e-4) {
+      const y = this.camera.position.y + dir.y * (dHoriz / dirHoriz);
+      return new THREE.Vector3(this.center, y, this.center);
+    }
+    return new THREE.Vector3(this.center, 0, this.center);
   }
 
   _buildReusableObjects() {
@@ -261,6 +285,7 @@ export class GraphMazeVisualizer {
     gsap.killTweensOf(this.camera.position);
     gsap.killTweensOf(this.lookTarget);
     gsap.killTweensOf(this.rootGroup.rotation);
+    gsap.killTweensOf(this.spinGroup.rotation);
     this.orbitActive = false;
   }
 
@@ -363,6 +388,9 @@ export class GraphMazeVisualizer {
   goToStep1(autoSetCamera = true, playAuto = false) {
     if (autoSetCamera) {
       this._killTimeline();
+      this.camera.position.copy(this.initialCameraPos);
+      this.camera.quaternion.copy(this.initialCameraQuat);
+      this.lookTarget.copy(this.initialLookTarget);
     } else if (this.timeline) {
       this.timeline.kill();
       this.timeline = null;
@@ -377,7 +405,8 @@ export class GraphMazeVisualizer {
 
     this._resetVisualState();
     this.rootGroup.rotation.order = 'YXZ';
-    this.rootGroup.rotation.set(this.targetRotX, this.targetRotY, 0);
+    this.rootGroup.rotation.set(this.targetRotX, this.cameraAngleY, 0);
+    this.spinGroup.rotation.set(0, this.targetSpinY, 0);
 
     this.onProgress(1, this.isPlaying, 0.05);
     this.onStepChange(1, this.isPlaying);
@@ -406,7 +435,8 @@ export class GraphMazeVisualizer {
         },
       });
       this.rootGroup.rotation.order = 'YXZ';
-      this.rootGroup.rotation.set(this.targetRotX, this.targetRotY, 0);
+      this.rootGroup.rotation.set(this.targetRotX, this.cameraAngleY, 0);
+      this.spinGroup.rotation.set(0, this.targetSpinY, 0);
       tl.to(fadeMats, { opacity: 1, duration: 0.65, ease: 'power2.out' }, 0).to(
         {},
         { duration: 3.0 },
@@ -684,6 +714,7 @@ export class GraphMazeVisualizer {
 
     if (skipIntro) {
       this.rootGroup.rotation.set(0, 0, 0);
+      this.spinGroup.rotation.set(0, 0, 0);
       for (const f of this.floorMeshes) {
         f.material.opacity = 1;
         f.scale.set(1, 1, 1);
@@ -704,24 +735,35 @@ export class GraphMazeVisualizer {
       return;
     }
 
+    // Camino más corto para dejar el laberinto plano y alineado a (0, 0, 0)
+    // (targetFlatSpinY es siempre un múltiplo exacto de 2*PI para evitar vueltas de más)
+    const twoPi = Math.PI * 2;
+    const startRootY = this.rootGroup.rotation.y;
+    const startSpinY = this.spinGroup.rotation.y;
+    const wrappedTotal = ((((startRootY + startSpinY) % twoPi) + twoPi * 1.5) % twoPi) - Math.PI;
+    const targetFlatSpinY = startSpinY + startRootY - wrappedTotal;
+
     const tl = gsap.timeline({
       onUpdate: () => {
+        this.camera.lookAt(this.lookTarget);
         this.onProgress(4, !tl.paused(), 0.75 + tl.progress() * 0.25);
       },
       onComplete: () => {
-        this.orbitActive = true;
         this.isPlaying = false;
         this.onProgress(4, false, 1.0);
         this.onStepChange(4, false);
         if (this.autoAdvance && !this.disposed) {
           this.onFinishToHero();
+        } else {
+          this.orbitActive = true;
         }
       },
     });
     this.timeline = tl;
 
-    // 1. Lay the 2D graph flat onto the horizontal XZ plane
-    tl.to(this.rootGroup.rotation, { x: 0, duration: 1.15, ease: 'power3.inOut' }, 0)
+    // 1. Acostar el grafo al plano XZ y alinear ambos ejes Y con el mundo
+    tl.to(this.rootGroup.rotation, { x: 0, y: 0, duration: 1.15, ease: 'power3.inOut' }, 0)
+      .to(this.spinGroup.rotation, { y: targetFlatSpinY, duration: 1.15, ease: 'power3.inOut' }, 0)
       .to(
         this.camera.position,
         {
@@ -733,7 +775,13 @@ export class GraphMazeVisualizer {
         },
         0,
       )
-      .to(this.lookTarget, { x: this.center, y: 0.4, z: this.center, duration: 1.15 }, 0);
+      .to(
+        this.lookTarget,
+        { x: this.center, y: 0.4, z: this.center, duration: 1.15, ease: 'power3.inOut' },
+        0,
+      );
+
+    // ... el resto de playStep4To3D (pasos 2, 3, 4 y 5) queda igual
 
     // 2. Show floors only on active/walkable vertices
     tl.to(
@@ -765,20 +813,26 @@ export class GraphMazeVisualizer {
       .to(this.lookTarget, { x: rx, y: 0.8, z: rz, duration: 1.0, ease: 'power2.inOut' }, '<')
       .to({}, { duration: 1.1 })
       // 5. Pull back smoothly to orbit the entire 3D labyrinth
+      // 5. Pull back smoothly to the exact starting camera pose
       .to(this.camera.position, {
-        x: this.center + Math.cos(this.orbitAngle) * orbitRadius,
-        y: orbitY,
-        z: this.center + Math.sin(this.orbitAngle) * orbitRadius,
+        x: this.initialCameraPos.x,
+        y: this.initialCameraPos.y,
+        z: this.initialCameraPos.z,
         duration: 1.35,
         ease: 'power2.inOut',
       })
       .to(
         this.lookTarget,
-        { x: this.center, y: 0.8, z: this.center, duration: 1.35, ease: 'power2.inOut' },
+        {
+          x: this.initialLookTarget.x,
+          y: this.initialLookTarget.y,
+          z: this.initialLookTarget.z,
+          duration: 1.35,
+          ease: 'power2.inOut',
+        },
         '<',
       )
       .to({}, { duration: 3.0 });
-
     this.onStepChange(4, true);
   }
 
@@ -879,7 +933,7 @@ export class GraphMazeVisualizer {
   update(dt) {
     if (this.disposed) return;
     if (this.orbitActive) {
-      this.rootGroup.rotation.y += dt * 0.22;
+      this.spinGroup.rotation.y += dt * 0.22;
     }
   }
 

@@ -1,9 +1,5 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { HorizontalTiltShiftShader } from 'three/examples/jsm/shaders/HorizontalTiltShiftShader.js';
-import { VerticalTiltShiftShader } from 'three/examples/jsm/shaders/VerticalTiltShiftShader.js';
+import { EffectComposer, RenderPass, EffectPass, TiltShiftEffect } from 'postprocessing';
 import gsap from 'gsap';
 import { DIRS, generateLabyrinth } from './Labyrinth3D.js';
 import { CELL_SIZE, buildDungeonScene, createSkyDome } from './scene-builder.js';
@@ -86,28 +82,27 @@ async function initDungeonApp(app) {
   const scene = new THREE.Scene();
 
   const composer = new EffectComposer(renderer);
-  composer.setPixelRatio(0.75);
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
 
-  const hTiltPass = new ShaderPass(HorizontalTiltShiftShader);
-  const vTiltPass = new ShaderPass(VerticalTiltShiftShader);
-  hTiltPass.uniforms.r.value = 0.5;
-  vTiltPass.uniforms.r.value = 0.5;
-  composer.addPass(hTiltPass);
-  composer.addPass(vTiltPass);
+  const tiltShiftEffect = new TiltShiftEffect({
+    offset: 0.0,
+    rotation: 0.0,
+    focusArea: 0.72,
+    feather: 0.15,
+    resolutionScale: 0.5,
+  });
+  const tiltShiftPass = new EffectPass(camera, tiltShiftEffect);
+  composer.addPass(tiltShiftPass);
 
   function setShaderMode(mode, instant = false) {
     const isDiorama = mode === 'diorama';
-    const targetH = isDiorama ? 2.2 / Math.max(1, canvasWrap.clientWidth) : 0;
-    const targetV = isDiorama ? 2.2 / Math.max(1, canvasWrap.clientHeight) : 0;
+    const targetFeather = isDiorama ? 0.22 : 0.0;
     if (instant || reduceMotionQuery.matches) {
-      hTiltPass.uniforms.h.value = targetH;
-      vTiltPass.uniforms.v.value = targetV;
+      tiltShiftEffect.feather = targetFeather;
       return;
     }
-    gsap.to(hTiltPass.uniforms.h, { value: targetH, duration: 0.7, ease: 'power2.inOut' });
-    gsap.to(vTiltPass.uniforms.v, { value: targetV, duration: 0.7, ease: 'power2.inOut' });
+    gsap.to(tiltShiftEffect, { feather: targetFeather, duration: 0.6, ease: 'power2.inOut' });
   }
 
   function setGroupOpacity(group, opacity) {
@@ -122,10 +117,35 @@ async function initDungeonApp(app) {
     });
   }
 
+  function getHeroCameraPose() {
+    const center = ((maze.size - 1) * CELL_SIZE) / 2;
+    const span = maze.size * CELL_SIZE;
+    const radius = span * 0.92 + 7;
+    const height = span * 0.68 + 5;
+    return {
+      pos: new THREE.Vector3(
+        center + Math.cos(heroOrbitAngle) * radius,
+        height,
+        center + Math.sin(heroOrbitAngle) * radius,
+      ),
+      target: new THREE.Vector3(center, -7.8, center),
+    };
+  }
+
+  function setHeroCamera() {
+    if (!maze) return;
+    gsap.killTweensOf(camera.position);
+    gsap.killTweensOf(camera.rotation);
+    const { pos, target } = getHeroCameraPose();
+    camera.position.copy(pos);
+    camera.lookAt(target);
+  }
+
   let maze = null;
   let sceneHandle = null;
   let visualizer = null;
   let dungeonGroup = null;
+  let dungeonSpin = null;
   let skyDome = null;
   let currentSize = 5;
   let isExploring = false;
@@ -137,23 +157,23 @@ async function initDungeonApp(app) {
   const STEP_COPY = {
     1: {
       badge: 'Paso 1 / 5',
-      title: 'Grafo malla (2D)',
-      desc: 'Cada celda es un vértice y cada arista cian conecta dos celdas vecinas en una malla cuadrada.',
+      title: 'Grafo malla',
+      desc: 'Primero creo una estructura abstracta llamada grafo compuesta de puntos (Futuras celdas del laberinto) y líneas (Caminos libres entre celdas). Las líneas conectan dos puntos para formar una malla.',
     },
     2: {
       badge: 'Paso 2 / 5',
-      title: 'DFS aleatorio (2D)',
-      desc: 'El recorrido en profundidad visita los vértices en ámbar y elimina aristas en rojo para formar pasillos sin ciclos.',
+      title: 'Recorrido en profundidad aleatorio',
+      desc: 'Un algoritmo básico de grafos, el recorrido en profundidad, va a visitar cada punto desde un origen. Al visitar un punto visitado previamente, se elimina esa línea.',
     },
     3: {
       badge: 'Paso 3 / 5',
-      title: 'Sala y huecos (conectividad)',
-      desc: 'abrirSala vuelve a añadir aristas; agregarHuecos prueba quitar vértices y rechaza en rojo los que desconectarían el grafo.',
+      title: 'Sala y espacios vacíos',
+      desc: 'Para que el laberinto sea más interesante, se agrega una sala 3x3, es decir, se vuelven a agregar líneas. Luego, intento quitar 2 punto aleatorios para agregar espacios vacíos.',
     },
     4: {
       badge: 'Paso 4 / 5',
       title: 'Transformación a 3D',
-      desc: 'El grafo se acuesta al plano XZ: donde hay arista hay paso abierto y donde no hay arista crece una pared.',
+      desc: 'Por último, el grafo se agrega una escena 3D y se acuesta al plano XZ: donde hay una línea hay paso abierto y donde no hay líneas crece una pared.',
     },
     5: {
       badge: 'Paso 5 / 5',
@@ -637,19 +657,22 @@ async function initDungeonApp(app) {
       dungeonGroup = new THREE.Group();
       dungeonGroup.name = 'dungeon_crawler_root';
       dungeonGroup.rotation.order = 'YXZ';
+      dungeonSpin = new THREE.Group();
+      dungeonGroup.add(dungeonSpin);
       scene.add(dungeonGroup);
     } else {
-      while (dungeonGroup.children.length > 0) {
-        dungeonGroup.remove(dungeonGroup.children[0]);
+      while (dungeonSpin.children.length > 0) {
+        dungeonSpin.remove(dungeonSpin.children[0]);
       }
     }
     dungeonGroup.visible = startInHero;
     dungeonGroup.position.set(center, 0, center);
     dungeonGroup.rotation.set(0, 0, 0);
+    dungeonSpin.rotation.set(0, 0, 0);
 
     const dungeonContent = new THREE.Group();
     dungeonContent.position.set(-center, 0, -center);
-    dungeonGroup.add(dungeonContent);
+    dungeonSpin.add(dungeonContent);
 
     sceneHandle = await buildDungeonScene(dungeonContent, maze, modelsBase);
 
@@ -661,16 +684,7 @@ async function initDungeonApp(app) {
       scene.background = new THREE.Color(0x93c5fd);
       setShaderMode('diorama', true);
       updateVisUI(0, false);
-      const center = ((maze.size - 1) * CELL_SIZE) / 2;
-      const span = maze.size * CELL_SIZE;
-      const radius = span * 0.92 + 7;
-      const height = span * 0.68 + 5;
-      camera.position.set(
-        center + Math.cos(heroOrbitAngle) * radius,
-        height,
-        center + Math.sin(heroOrbitAngle) * radius,
-      );
-      camera.lookAt(center, -7.8, center);
+      setHeroCamera();
       return;
     }
 
@@ -678,29 +692,43 @@ async function initDungeonApp(app) {
     visualizer = new GraphMazeVisualizer(scene, camera, maze, updateVisUI, {
       autoAdvance: !jumpStraightTo3D,
       preserveCamera,
-      targetRotY: transitionQuats?.rotY ?? 0,
+      cameraAngleY: transitionQuats?.cameraAngleY ?? 0,
+      targetSpinY: transitionQuats?.spinY ?? 0,
       targetRotX: transitionQuats?.rotX ?? Math.PI / 2,
       onProgress: updateProgressUI,
       onFinishToHero: () => {
         if (!dungeonGroup) return;
-        dungeonGroup.visible = true;
-        setGroupOpacity(dungeonGroup, 0);
-        const fadeState = { op: 0 };
-        gsap.to(fadeState, {
-          op: 1,
-          duration: 0.9,
-          ease: 'power2.inOut',
+        const fadeOutVis = { op: 1 };
+        const visGroup = visualizer?.rootGroup;
+        gsap.to(fadeOutVis, {
+          op: 0,
+          duration: 0.45,
+          ease: 'power2.in',
           onUpdate: () => {
-            setGroupOpacity(dungeonGroup, fadeState.op);
+            if (visGroup) setGroupOpacity(visGroup, fadeOutVis.op);
           },
           onComplete: () => {
             if (visualizer) {
               visualizer.dispose();
               visualizer = null;
             }
-            isHeroOrbit = true;
-            setShaderMode('diorama', false);
-            updateVisUI(0, false);
+            setHeroCamera();
+            dungeonGroup.visible = true;
+            setGroupOpacity(dungeonGroup, 0);
+            const fadeInMaze = { op: 0 };
+            gsap.to(fadeInMaze, {
+              op: 1,
+              duration: 0.55,
+              ease: 'power2.out',
+              onUpdate: () => {
+                setGroupOpacity(dungeonGroup, fadeInMaze.op);
+              },
+              onComplete: () => {
+                isHeroOrbit = true;
+                setShaderMode('diorama', false);
+                updateVisUI(0, false);
+              },
+            });
           },
         });
       },
@@ -713,6 +741,11 @@ async function initDungeonApp(app) {
   function enterExploreMode() {
     if (!dungeonGroup) return;
     isHeroOrbit = false;
+    gsap.killTweensOf(dungeonGroup.rotation);
+    gsap.killTweensOf(dungeonSpin.rotation);
+    dungeonGroup.rotation.set(0, 0, 0);
+    dungeonSpin.rotation.set(0, 0, 0);
+    setGroupOpacity(dungeonGroup, 1);
     // Resetear el minimapa a blanco (solo la celda de inicio visitada)
     for (const c of maze.walkableCells) {
       c.visited = false;
@@ -768,13 +801,7 @@ async function initDungeonApp(app) {
     } else {
       dungeonGroup.visible = true;
       setShaderMode('diorama', false);
-      updateVisUI(0, false);
-      const center = ((maze.size - 1) * CELL_SIZE) / 2;
-      const span = maze.size * CELL_SIZE;
-      const radius = span * 0.92 + 7;
-      const height = span * 0.68 + 5;
-      const targetX = center + Math.cos(heroOrbitAngle) * radius;
-      const targetZ = center + Math.sin(heroOrbitAngle) * radius;
+      const { pos, target } = getHeroCameraPose();
       const lookState = {
         x: player.camX - Math.sin(player.camYaw) * 4,
         y: 1.56,
@@ -782,9 +809,9 @@ async function initDungeonApp(app) {
       };
       gsap.killTweensOf(camera.position);
       gsap.to(camera.position, {
-        x: targetX,
-        y: height,
-        z: targetZ,
+        x: pos.x,
+        y: pos.y,
+        z: pos.z,
         duration: 1.0,
         ease: 'power3.inOut',
         onUpdate: () => {
@@ -792,12 +819,13 @@ async function initDungeonApp(app) {
         },
         onComplete: () => {
           isHeroOrbit = true;
+          updateVisUI(0, false);
         },
       });
       gsap.to(lookState, {
-        x: center,
-        y: 0.8,
-        z: center,
+        x: target.x,
+        y: target.y,
+        z: target.z,
         duration: 1.0,
         ease: 'power3.inOut',
       });
@@ -838,7 +866,7 @@ async function initDungeonApp(app) {
   }
   if (visStartBtn) {
     visStartBtn.addEventListener('click', () => {
-      if (!dungeonGroup || !maze) {
+      if (!dungeonGroup || !dungeonSpin || !maze) {
         buildWorld(currentSize, false, false);
         return;
       }
@@ -846,41 +874,50 @@ async function initDungeonApp(app) {
       gsap.killTweensOf(camera.position);
       gsap.killTweensOf(camera.rotation);
       gsap.killTweensOf(dungeonGroup.rotation);
+      gsap.killTweensOf(dungeonSpin.rotation);
       setShaderMode('visualizer', false);
       if (visHero) visHero.hidden = true;
       if (visHeroTopActions) visHeroTopActions.hidden = true;
 
-      // Shortest rotation around Y (in radians) so the nearest side of the maze faces the camera.
-      // Delta is always within [-PI/4, +PI/4] (-45° to +45°).
-      const center = ((maze.size - 1) * CELL_SIZE) / 2;
-      const cameraAngleY = Math.atan2(camera.position.x - center, camera.position.z - center);
-      const currentY = dungeonGroup.rotation.y;
+      // Dirección unitaria desde el punto de mira hacia la cámara
+      const toCamera = new THREE.Vector3();
+      camera.getWorldDirection(toCamera).negate();
+
+      // Alinear el pivote padre al ángulo de la cámara sin salto visual
+      const cameraAngleY = Math.atan2(toCamera.x, toCamera.z);
+      dungeonSpin.rotation.y += dungeonGroup.rotation.y - cameraAngleY;
+      dungeonGroup.rotation.y = cameraAngleY;
+
+      // 1. Giro más corto en Y al múltiplo de 90° más cercano (siempre entre -45° y +45°)
       const step = Math.PI / 2;
-      const raw = cameraAngleY - currentY;
-      const delta = ((((raw + step * 0.5) % step) + step) % step) - step * 0.5;
-      const targetRotY = currentY + delta;
+      const targetSpinY = Math.round(dungeonSpin.rotation.y / step) * step;
 
-      // Step 2: compute exact X tilt from camera elevation so the maze's top face (+Y)
-      // points directly at the viewer (cenital from the camera's point of view).
-      const horizDist = Math.hypot(camera.position.x - center, camera.position.z - center);
-      const targetRotX = Math.atan2(horizDist, camera.position.y - -7.8);
+      // 2. Inclinación exacta en X para que la cara superior (+Y) apunte directo a la cámara
+      const targetRotX = Math.acos(THREE.MathUtils.clamp(toCamera.y, -1, 1));
 
-      const fadeOut = { op: 1 };
+      gsap.to(dungeonSpin.rotation, {
+        y: targetSpinY,
+        duration: 0.75,
+        ease: 'power2.inOut',
+      });
       gsap.to(dungeonGroup.rotation, {
-        y: targetRotY,
         x: targetRotX,
         duration: 0.75,
         ease: 'power2.inOut',
       });
+
+      const fadeOut = { op: 1 };
       gsap.to(fadeOut, {
         op: 0,
         duration: 0.75,
         ease: 'power2.inOut',
-        onUpdate: () => {
-          setGroupOpacity(dungeonGroup, fadeOut.op);
-        },
+        onUpdate: () => setGroupOpacity(dungeonGroup, fadeOut.op),
         onComplete: () => {
-          buildWorld(currentSize, false, false, true, { rotY: targetRotY, rotX: targetRotX });
+          buildWorld(currentSize, false, false, true, {
+            cameraAngleY,
+            spinY: targetSpinY,
+            rotX: targetRotX,
+          });
         },
       });
     });
@@ -1068,11 +1105,7 @@ async function initDungeonApp(app) {
     const w = Math.max(1, canvasWrap.clientWidth);
     const h = Math.max(1, canvasWrap.clientHeight);
     renderer.setSize(w, h, false);
-    composer.setSize(w, h);
-    if (isHeroOrbit) {
-      hTiltPass.uniforms.h.value = 2.2 / w;
-      vTiltPass.uniforms.v.value = 2.2 / h;
-    }
+    composer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -1088,8 +1121,8 @@ async function initDungeonApp(app) {
     const dt = Math.min(0.05, (now - prevTime) / 1000);
     prevTime = now;
 
-    if (isHeroOrbit && maze && dungeonGroup) {
-      dungeonGroup.rotation.y += dt * 0.16;
+    if (isHeroOrbit && maze && dungeonSpin) {
+      dungeonSpin.rotation.y += dt * 0.16;
     } else if (isExploring) {
       const speed = 1 - Math.exp(-13 * dt);
       player.camX += (player.targetX - player.camX) * speed;
@@ -1127,9 +1160,7 @@ async function initDungeonApp(app) {
       visualizer.update(dt);
     }
 
-    const useTiltShift =
-      hTiltPass.uniforms.h.value > 0.00001 || vTiltPass.uniforms.v.value > 0.00001;
-    if (useTiltShift) {
+    if (isHeroOrbit) {
       composer.render();
     } else {
       renderer.render(scene, camera);
