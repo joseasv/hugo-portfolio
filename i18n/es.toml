@@ -142,9 +142,6 @@ other = "Proyectos"
 [heroDemoPhrase]
 other = "aplicaciones de grafos y computación gráfica"
 
-[heroDemoHint]
-other = "Demo 3D"
-
 [demo3dTitle]
 other = "Demo 3D · Laberinto"
 

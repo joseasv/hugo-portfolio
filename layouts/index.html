@@ -33,7 +33,7 @@
 
       <p class="hero-lead">
         {{- if gt (len $leadParts) 1 }}
-          {{ index $leadParts 0 }}<a class="hero-inline-demo" href="{{ $demoUrl }}">{{ $demoPhrase }}<sup class="demo-inline-badge">{{ i18n "heroDemoHint" }} ↗</sup></a>{{ index $leadParts 1 }}
+          {{ index $leadParts 0 }}<a class="hero-inline-demo" href="{{ $demoUrl }}">{{ $demoPhrase }}</a>{{ index $leadParts 1 }}
         {{- else }}
           {{ .Params.heroLead }}
         {{- end }}
