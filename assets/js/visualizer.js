@@ -81,6 +81,7 @@ export class GraphMazeVisualizer {
     this.stepDuration = options.stepDuration ?? STEP_DURATION;
     this.timeline = null;
     this.disposed = false;
+    this.initialized = false;
 
     this._buildReusableObjects();
     scene.add(this.rootGroup);
@@ -90,6 +91,7 @@ export class GraphMazeVisualizer {
     } else {
       this.goToStep1(shouldAutoSetCamera, false);
     }
+    this.initialized = true;
   }
 
   _computeInitialLookTarget() {
@@ -347,7 +349,113 @@ export class GraphMazeVisualizer {
     this.orbitActive = false;
   }
 
-  _runStepTimeline(step, animTl, { onUpdate, onComplete, pauseBefore = 0 } = {}) {
+  _shortestAngleTarget(fromAngle, toAngle) {
+    const twoPi = Math.PI * 2;
+    const delta = ((((toAngle - fromAngle) % twoPi) + twoPi * 1.5) % twoPi) - Math.PI;
+    return fromAngle + delta;
+  }
+
+  _getDollyCameraPos(targetFov = this.dollyFov) {
+    const target = this.initialLookTarget.clone();
+    const dir = this.initialCameraPos.clone().sub(target);
+    const dist0 = dir.length();
+    if (dist0 < 0.001) return this.initialCameraPos.clone();
+    dir.normalize();
+    const visibleHeight =
+      2 * dist0 * Math.tan(THREE.MathUtils.degToRad(this.defaultFov / 2));
+    const dist =
+      visibleHeight / (2 * Math.tan(THREE.MathUtils.degToRad(targetFov / 2)));
+    return target.addScaledVector(dir, dist);
+  }
+
+  _needsTopDownRestore() {
+    const dollyPos = this._getDollyCameraPos(this.dollyFov);
+    const rootYDiff = Math.abs(
+      this._shortestAngleTarget(this.rootGroup.rotation.y, this.cameraAngleY) -
+        this.rootGroup.rotation.y,
+    );
+    const spinYDiff = Math.abs(
+      this._shortestAngleTarget(this.spinGroup.rotation.y, this.targetSpinY) -
+        this.spinGroup.rotation.y,
+    );
+    return (
+      Math.abs(this.rootGroup.rotation.x - this.targetRotX) > 0.01 ||
+      rootYDiff > 0.01 ||
+      spinYDiff > 0.01 ||
+      Math.abs(this.camera.fov - this.dollyFov) > 0.05 ||
+      this.camera.position.distanceTo(dollyPos) > 0.05 ||
+      this.lookTarget.distanceTo(this.initialLookTarget) > 0.05
+    );
+  }
+
+  _buildRestoreTopDownTimeline(duration = 0.75) {
+    const dollyPos = this._getDollyCameraPos(this.dollyFov);
+    const targetRootY = this._shortestAngleTarget(this.rootGroup.rotation.y, this.cameraAngleY);
+    const targetSpinY = this._shortestAngleTarget(this.spinGroup.rotation.y, this.targetSpinY);
+
+    const startFov = Math.max(1, Math.min(179, this.camera.fov));
+    const fovState = {
+      invTan: 1 / Math.tan(THREE.MathUtils.degToRad(startFov / 2)),
+    };
+    const targetInvTan = 1 / Math.tan(THREE.MathUtils.degToRad(this.dollyFov / 2));
+
+    this.rootGroup.rotation.order = 'YXZ';
+
+    const tl = gsap.timeline({
+      onUpdate: () => {
+        this.camera.lookAt(this.lookTarget);
+      },
+      onComplete: () => {
+        this.rootGroup.rotation.set(this.targetRotX, this.cameraAngleY, 0);
+        this.spinGroup.rotation.set(0, this.targetSpinY, 0);
+        this.camera.position.copy(dollyPos);
+        this.lookTarget.copy(this.initialLookTarget);
+        this.camera.fov = this.dollyFov;
+        this.camera.updateProjectionMatrix();
+        this.camera.lookAt(this.lookTarget);
+      },
+    });
+
+    tl.to(
+      this.rootGroup.rotation,
+      { x: this.targetRotX, y: targetRootY, duration, ease: 'power3.inOut' },
+      0,
+    )
+      .to(this.spinGroup.rotation, { y: targetSpinY, duration, ease: 'power3.inOut' }, 0)
+      .to(
+        this.camera.position,
+        { x: dollyPos.x, y: dollyPos.y, z: dollyPos.z, duration, ease: 'power3.inOut' },
+        0,
+      )
+      .to(
+        this.lookTarget,
+        {
+          x: this.initialLookTarget.x,
+          y: this.initialLookTarget.y,
+          z: this.initialLookTarget.z,
+          duration,
+          ease: 'power3.inOut',
+        },
+        0,
+      )
+      .to(
+        fovState,
+        {
+          invTan: targetInvTan,
+          duration,
+          ease: 'power3.inOut',
+          onUpdate: () => {
+            this.camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(1 / fovState.invTan));
+            this.camera.updateProjectionMatrix();
+          },
+        },
+        0,
+      );
+
+    return tl;
+  }
+
+  _runStepTimeline(step, animTl, { onUpdate, onComplete, pauseBefore = 0, prepTl = null } = {}) {
     const [startP, endP] = STEP_RANGES[step];
     const span = endP - startP;
 
@@ -364,11 +472,17 @@ export class GraphMazeVisualizer {
         if (onUpdate) onUpdate();
       },
       onComplete: () => {
+        if (this.timeline === tl) {
+          this.timeline = null;
+        }
         this.onProgress(step, this.autoAdvance && step < 4, endP);
         if (onComplete) onComplete();
       },
     });
 
+    if (prepTl && prepTl.duration() > 0) {
+      tl.add(prepTl);
+    }
     if (pauseBefore > 0) {
       tl.to({}, { duration: pauseBefore });
     }
@@ -493,12 +607,18 @@ export class GraphMazeVisualizer {
   }
 
   goToStep1(autoSetCamera = true, playAuto = false) {
+    let prepTl = null;
     if (autoSetCamera) {
       this._killTimeline();
       this._setFovInstant(this.defaultFov);
       this.camera.position.copy(this.initialCameraPos);
       this.camera.quaternion.copy(this.initialCameraQuat);
       this.lookTarget.copy(this.initialLookTarget);
+    } else if (this.initialized) {
+      this._killTimeline();
+      if (playAuto && this._needsTopDownRestore()) {
+        prepTl = this._buildRestoreTopDownTimeline(0.75);
+      }
     } else if (this.timeline) {
       this.timeline.kill();
       this.timeline = null;
@@ -517,20 +637,24 @@ export class GraphMazeVisualizer {
       em.material.opacity = 0;
       em.scale.set(0.001, 1, 1);
     }
-    this.rootGroup.rotation.order = 'YXZ';
-    this.rootGroup.rotation.set(this.targetRotX, this.cameraAngleY, 0);
-    this.spinGroup.rotation.set(0, this.targetSpinY, 0);
+    if (!prepTl) {
+      this.rootGroup.rotation.order = 'YXZ';
+      this.rootGroup.rotation.set(this.targetRotX, this.cameraAngleY, 0);
+      this.spinGroup.rotation.set(0, this.targetSpinY, 0);
+    }
 
     this.onProgress(1, this.isPlaying, STEP_RANGES[1][0]);
     this.onStepChange(1, this.isPlaying);
 
     if (playAuto) {
       const animTl = gsap.timeline();
-      this.rootGroup.rotation.order = 'YXZ';
-      this.rootGroup.rotation.set(this.targetRotX, this.cameraAngleY, 0);
-      this.spinGroup.rotation.set(0, this.targetSpinY, 0);
+      if (!prepTl) {
+        this.rootGroup.rotation.order = 'YXZ';
+        this.rootGroup.rotation.set(this.targetRotX, this.cameraAngleY, 0);
+        this.spinGroup.rotation.set(0, this.targetSpinY, 0);
+      }
 
-      const needsDolly = Math.abs(this.camera.fov - this.dollyFov) > 0.01;
+      const needsDolly = !prepTl && Math.abs(this.camera.fov - this.dollyFov) > 0.01;
       let startEdgesAt = 0;
 
       if (needsDolly) {
@@ -641,6 +765,7 @@ export class GraphMazeVisualizer {
       }
 
       this._runStepTimeline(1, animTl, {
+        prepTl,
         pauseBefore: 0,
         onComplete: () => {
           if (this.autoAdvance && !this.disposed) {
@@ -660,10 +785,11 @@ export class GraphMazeVisualizer {
     this.isPlaying = true;
 
     this._resetVisualState();
+    const prepTl = this._needsTopDownRestore() ? this._buildRestoreTopDownTimeline(0.75) : null;
 
     const animTl = gsap.timeline();
 
-    if (Math.abs(this.camera.fov - this.dollyFov) > 0.01) {
+    if (!prepTl && Math.abs(this.camera.fov - this.dollyFov) > 0.01) {
       this._addDollyZoomToTimeline(animTl, this.dollyFov, 0.75, 0);
     }
 
@@ -914,7 +1040,8 @@ export class GraphMazeVisualizer {
     }
 
     this._runStepTimeline(2, animTl, {
-      pauseBefore: this.autoAdvance ? this.dotPause : 0,
+      prepTl,
+      pauseBefore: prepTl ? 0 : this.autoAdvance ? this.dotPause : 0,
       onComplete: () => {
         if (this.autoAdvance && !this.disposed) {
           this.playStep3RoomsAndHoles();
@@ -935,6 +1062,7 @@ export class GraphMazeVisualizer {
 
     this._resetVisualState();
     this._applyStepsInstant((p) => p.tipo === 'eliminar_arista' && p.fase === 'dfs');
+    const prepTl = this._needsTopDownRestore() ? this._buildRestoreTopDownTimeline(0.75) : null;
 
     const animTl = gsap.timeline();
 
@@ -1061,7 +1189,8 @@ export class GraphMazeVisualizer {
     }
 
     this._runStepTimeline(3, animTl, {
-      pauseBefore: this.autoAdvance ? this.dotPause : 0,
+      prepTl,
+      pauseBefore: prepTl ? 0 : this.autoAdvance ? this.dotPause : 0,
       onComplete: () => {
         if (this.autoAdvance && !this.disposed) {
           this.playStep4To3D(false);
@@ -1332,7 +1461,7 @@ export class GraphMazeVisualizer {
   }
 
   togglePlay() {
-    if (!this.timeline) {
+    if (!this.timeline || this.timeline.progress() >= 1) {
       if (this.currentStep === 1) {
         this.autoAdvance = true;
         this.goToStep1(false, true);
@@ -1360,7 +1489,7 @@ export class GraphMazeVisualizer {
   }
 
   prevStep() {
-    this.autoAdvance = false;
+    this.autoAdvance = true;
     if (this.currentStep <= 1) this.goToStep1(false, true);
     else if (this.currentStep === 2) this.goToStep1(false, true);
     else if (this.currentStep === 3) this.playStep2DFS();

@@ -67,6 +67,130 @@ async function initDungeonApp(app) {
   const visNextBtn = document.getElementById('vis-next-btn');
   const visReturnBtn = document.getElementById('vis-return-btn');
 
+  function findDirectChildOf(parent, el) {
+    let cur = el;
+    while (cur && cur.parentElement && cur.parentElement !== parent) {
+      cur = cur.parentElement;
+    }
+    return cur && cur.parentElement === parent ? cur : null;
+  }
+
+  function setupVisCarousel() {
+    if (!visPanel || !visStepTitle || !visStepDesc) return null;
+    const titleRow = findDirectChildOf(visPanel, visStepTitle);
+    const descRow = findDirectChildOf(visPanel, visStepDesc);
+    if (!titleRow || !descRow) return null;
+    if (titleRow.querySelector('button') || descRow.querySelector('button')) return null;
+
+    const rawGap = getComputedStyle(visPanel).rowGap;
+    const panelGap = rawGap && rawGap !== 'normal' ? rawGap : '0.55rem';
+
+    const viewport = document.createElement('div');
+    viewport.className = 'vis-carousel-viewport';
+    viewport.style.position = 'relative';
+    viewport.style.overflow = 'hidden';
+
+    const slide = document.createElement('div');
+    slide.className = 'vis-carousel-slide';
+    slide.style.display = 'grid';
+    slide.style.gap = panelGap;
+    slide.style.willChange = 'transform, opacity';
+
+    visPanel.insertBefore(viewport, titleRow);
+    slide.appendChild(titleRow);
+    if (descRow !== titleRow) {
+      slide.appendChild(descRow);
+    }
+    viewport.appendChild(slide);
+
+    return { viewport, slide, gap: panelGap };
+  }
+
+  const visCarousel = setupVisCarousel();
+  let lastRenderedStep = null;
+  let carouselTl = null;
+
+  function clearVisCarousel() {
+    if (carouselTl) {
+      carouselTl.kill();
+      carouselTl = null;
+    }
+    if (visCarousel) {
+      visCarousel.viewport.querySelectorAll('.vis-carousel-ghost').forEach((el) => el.remove());
+      visCarousel.viewport.style.height = '';
+      gsap.set(visCarousel.slide, { xPercent: 0, opacity: 1 });
+    }
+  }
+
+  function setVisCopyImmediate(info) {
+    clearVisCarousel();
+    if (visStepTitle) visStepTitle.textContent = info.title;
+    if (visStepDesc) visStepDesc.textContent = info.desc;
+  }
+
+  function renderVisCopy(info, step, shouldAnimate) {
+    if (!visCarousel || !shouldAnimate || reduceMotionQuery.matches) {
+      setVisCopyImmediate(info);
+      return;
+    }
+
+    const { viewport, slide, gap } = visCarousel;
+    const dir = step > lastRenderedStep ? 1 : -1;
+    const fromH = viewport.getBoundingClientRect().height || slide.offsetHeight;
+    const startX = Number(gsap.getProperty(slide, 'xPercent')) || 0;
+    const rawOp = Number(gsap.getProperty(slide, 'opacity'));
+    const startOp = Number.isFinite(rawOp) ? rawOp : 1;
+
+    if (carouselTl) {
+      carouselTl.kill();
+      carouselTl = null;
+    }
+    viewport.querySelectorAll('.vis-carousel-ghost').forEach((el) => el.remove());
+
+    const ghost = slide.cloneNode(true);
+    ghost.classList.add('vis-carousel-ghost');
+    ghost.removeAttribute('id');
+    ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.position = 'absolute';
+    ghost.style.insetBlockStart = '0';
+    ghost.style.insetInline = '0';
+    ghost.style.display = 'grid';
+    ghost.style.gap = gap;
+    ghost.style.pointerEvents = 'none';
+    ghost.style.margin = '0';
+    viewport.appendChild(ghost);
+    gsap.set(ghost, { xPercent: startX, opacity: startOp });
+
+    if (visStepTitle) visStepTitle.textContent = info.title;
+    if (visStepDesc) visStepDesc.textContent = info.desc;
+    gsap.set(slide, { xPercent: dir * 105, opacity: 0.15 });
+    const toH = slide.offsetHeight;
+
+    if (fromH > 0 && Math.abs(toH - fromH) > 0.5) {
+      viewport.style.height = `${fromH}px`;
+    }
+
+    carouselTl = gsap.timeline({
+      onComplete: () => {
+        ghost.remove();
+        viewport.style.height = '';
+        gsap.set(slide, { xPercent: 0, opacity: 1 });
+        carouselTl = null;
+      },
+    });
+
+    carouselTl
+      .to(ghost, { xPercent: -dir * 105, duration: 0.44, ease: 'power4.out' }, 0)
+      .to(ghost, { opacity: 0, duration: 0.28, ease: 'power2.out' }, 0)
+      .to(slide, { xPercent: 0, duration: 0.44, ease: 'power4.out' }, 0)
+      .to(slide, { opacity: 1, duration: 0.3, ease: 'power2.out' }, 0);
+
+    if (fromH > 0 && Math.abs(toH - fromH) > 0.5) {
+      carouselTl.to(viewport, { height: toH, duration: 0.36, ease: 'power3.out' }, 0);
+    }
+  }
+
   const i18n = {
     openPrompt: app.dataset.i18nOpen || 'Open',
     modeDay: app.dataset.i18nDay || '3D Labyrinth',
@@ -227,6 +351,8 @@ async function initDungeonApp(app) {
 
   function updateVisUI(step, playing) {
     if (isHeroOrbit) {
+      clearVisCarousel();
+      lastRenderedStep = null;
       if (visHero) visHero.hidden = false;
       if (visHeroTopActions) visHeroTopActions.hidden = false;
       if (visPanel) visPanel.hidden = true;
@@ -237,16 +363,27 @@ async function initDungeonApp(app) {
       return;
     }
     const info = STEP_COPY[step] || STEP_COPY[1];
+    const wasPanelHidden = Boolean(visPanel?.hidden);
     if (visHero) visHero.hidden = true;
     if (visHeroTopActions) visHeroTopActions.hidden = true;
-    if (visStepTitle) visStepTitle.textContent = info.title;
-    if (visStepDesc) visStepDesc.textContent = info.desc;
     if (visPlayBtn) visPlayBtn.textContent = playing ? '⏸ Pausa' : '▶ Play';
     if (visPanel) visPanel.hidden = step === 5;
     if (visReturnBtn) visReturnBtn.hidden = step !== 5;
     if (exploreHud) exploreHud.hidden = step !== 5;
     if (openIndexBtn) openIndexBtn.hidden = step !== 5;
     if (touchHintEl) touchHintEl.hidden = step !== 5;
+
+    if (step === 5) {
+      clearVisCarousel();
+      lastRenderedStep = null;
+      return;
+    }
+
+    if (step !== lastRenderedStep) {
+      const shouldAnimate = !wasPanelHidden && lastRenderedStep !== null;
+      renderVisCopy(info, step, shouldAnimate);
+      lastRenderedStep = step;
+    }
   }
 
   function isNodeVisible(node) {
