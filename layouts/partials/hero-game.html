@@ -23,9 +23,6 @@
   "chestPotion" (i18n "heroGameChestPotion")
   "advantage" (i18n "heroGameAdvantage")
   "extraDie" (i18n "heroGameExtraDie")
-  "concentration" (i18n "heroGameConcentration")
-  "concentrateTap" (i18n "heroGameConcentrateTap")
-  "concentrateReady" (i18n "heroGameConcentrateReady")
   "victoryTitle" (i18n "heroGameVictoryTitle")
   "defeatTitle" (i18n "heroGameDefeatTitle")
   "tapStats" (i18n "heroGameTapStats")
@@ -120,6 +117,7 @@
           <span class="hg-roll-side hg-roll-side--player" id="hg-roll-player-side">
             <span class="hg-roll-modifiers" id="hg-roll-modifiers">
               <span class="hg-roll-extra" id="hg-roll-extra" hidden></span>
+              <span class="hg-roll-plus" id="hg-roll-plus" hidden>+</span>
               <span class="hg-roll-modifier" id="hg-roll-modifier" hidden></span>
             </span>
             <span class="hg-roll-value hg-roll-value--player" id="hg-roll-player" hidden></span>
@@ -135,10 +133,6 @@
     </div>
 
     <div class="hg-countdown" id="hg-countdown" hidden aria-hidden="true"></div>
-    <p class="hg-concentration-hint" id="hg-concentration-hint" role="status" hidden>
-      <span id="hg-concentration-text"></span>
-      <span class="hg-concentration-bonus" id="hg-concentration-bonus" aria-hidden="true"></span>
-    </p>
 
     <div class="hg-overlay hg-result" id="hg-result" hidden>
       <button class="hg-result-reveal" id="hg-result-reveal" type="button">

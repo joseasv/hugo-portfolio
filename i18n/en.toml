@@ -280,14 +280,5 @@ other = "Want to find out how a random labyrinth is generated?"
 
 [heroGameFullscreen]
 other = "Fullscreen"
-[heroGameConcentration]
-other = "Focus"
-
-[heroGameConcentrateTap]
-other = "Tap to focus"
-
-[heroGameConcentrateReady]
-other = "Get ready…"
-
 [heroGameExtraDie]
 other = "Extra die"

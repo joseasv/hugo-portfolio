@@ -95,6 +95,7 @@ function initGame(root) {
   const rollEnemy = $('hg-roll-enemy');
   const rollModifier = $('hg-roll-modifier');
   const rollExtra = $('hg-roll-extra');
+  const rollPlus = $('hg-roll-plus');
   const rollPlayerSide = $('hg-roll-player-side');
   const rollCompare = $('hg-roll-compare');
   const rollNote = $('hg-roll-note');
@@ -116,9 +117,6 @@ function initGame(root) {
   const selectBack = $('hg-select-back');
   const concentrationCanvas = $('hg-concentration');
   const countdownEl = $('hg-countdown');
-  const concentrationHint = $('hg-concentration-hint');
-  const concentrationText = $('hg-concentration-text');
-  const concentrationBonus = $('hg-concentration-bonus');
   const MOBILE_QUERY = '(max-width: 63.99rem)';
 
   function setFullscreen(on) {
@@ -812,10 +810,15 @@ function initGame(root) {
       el.hidden = true;
       el.textContent = '';
     }
+    rollPlus.hidden = true;
+    rollPlus.textContent = '+';
     rollPlayer.classList.remove('is-awaiting', 'is-total');
     rollEnemy.classList.remove('is-awaiting', 'is-total');
     rollPlayerSide.classList.remove('has-extra');
     rollModifier.classList.remove('is-total');
+    rollModifier.style.removeProperty('--hg-mod-left');
+    rollExtra.style.removeProperty('--hg-extra-right');
+    rollPlus.style.removeProperty('--hg-plus-left');
     rollCompare.removeAttribute('data-kind');
     rollNote.dataset.target = '';
     stage.querySelectorAll('.hg-roll-fly, .hg-damage-float').forEach((node) => node.remove());
@@ -875,11 +878,6 @@ function initGame(root) {
     concentrationUiKey = 'off';
     countdownEl.hidden = true;
     countdownEl.textContent = '';
-    concentrationHint.hidden = true;
-    concentrationHint.dataset.bonus = '0';
-    concentrationText.textContent = '';
-    concentrationBonus.hidden = true;
-    concentrationBonus.textContent = '';
   }
 
   function updateConcentrationUi() {
@@ -889,26 +887,12 @@ function initGame(root) {
       return;
     }
     const counting = status.phase === 'countdown';
-    const key = `${status.phase}:${counting ? status.countdown : status.bonus}`;
+    const key = `${status.phase}:${counting ? status.countdown : status.countdown}`;
     if (key === concentrationUiKey) return;
-    const phaseChanged = !concentrationUiKey.startsWith(status.phase);
     concentrationUiKey = key;
 
     countdownEl.hidden = !counting;
-    if (counting) countdownEl.textContent = String(status.countdown);
-    else countdownEl.textContent = '';
-
-    const prefix = i18n.concentration || '';
-    concentrationHint.hidden = false;
-    concentrationHint.dataset.bonus = counting ? '0' : String(status.bonus);
-    if (phaseChanged) {
-      concentrationText.textContent = counting
-        ? `${prefix} · ${i18n.concentrateReady}`
-        : `${prefix} · ${i18n.concentrateTap}`;
-    }
-    // La cuenta atrás solo se muestra en el contador central, no duplicada aquí.
-    concentrationBonus.hidden = counting;
-    concentrationBonus.textContent = counting ? '' : `+${status.bonus}`;
+    countdownEl.textContent = counting ? String(status.countdown) : '';
   }
 
   function ndcToStagePoint(anchor) {
@@ -1031,7 +1015,7 @@ function initGame(root) {
     const ny = dx / len;
     // Arco hacia abajo (dentro de la pantalla) en dirección al centro de ambos retratos.
     const sign = from.x <= end.x ? 1 : -1;
-    const bulge = Math.min(len * 0.42, 72) * sign;
+    const bulge = -Math.min(len * 0.42, 72) * sign;
     const cx = (from.x + end.x) / 2 + nx * bulge;
     const cy = (from.y + end.y) / 2 + ny * bulge;
 
@@ -1065,19 +1049,88 @@ function initGame(root) {
     anim.oncancel = finish;
   }
 
+  function animateCompareNumbers(result) {
+    if (REDUCED || typeof rollPlayer.animate !== 'function') return;
+    const playerWins = result.playerValue > result.enemyValue;
+    const winner = playerWins ? rollPlayer : rollEnemy;
+    const loser = playerWins ? rollEnemy : rollPlayer;
+    const timing = { duration: 300, easing: 'ease-out' };
+    // El mayor crece y el menor se encoge brevemente; ambos vuelven a su tamaño.
+    winner.animate(
+      [
+        { transform: 'scale(1)', offset: 0 },
+        { transform: 'scale(1.24)', offset: 0.45 },
+        { transform: 'scale(1)', offset: 1 },
+      ],
+      timing,
+    );
+    loser.animate(
+      [
+        { transform: 'scale(1)', offset: 0 },
+        { transform: 'scale(0.8)', offset: 0.45 },
+        { transform: 'scale(1)', offset: 1 },
+      ],
+      timing,
+    );
+  }
+
+  function layoutRollTokens() {
+    const mainWidth = rollPlayer.offsetWidth;
+    if (!mainWidth) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const gap = rem * 0.32;
+    const mainLeft = rollPlayer.offsetLeft;
+    const mainRight = mainLeft + mainWidth;
+
+    if (rollPlayerSide.classList.contains('has-extra')) {
+      // Medidas de layout (no de getBoundingClientRect) para ignorar las
+      // animaciones de escala de los propios números.
+      const plusWidth = rollPlus.offsetWidth;
+      const plusCenter = mainLeft - gap - plusWidth / 2;
+      const extraRight = plusCenter - plusWidth / 2 - gap;
+      rollPlus.style.setProperty('--hg-plus-left', `${plusCenter}px`);
+      rollExtra.style.setProperty('--hg-extra-right', `${extraRight}px`);
+    }
+
+    // El modificador de Concentración va siempre a la derecha del número verde,
+    // en dirección al signo de comparación.
+    rollModifier.style.setProperty('--hg-mod-left', `${mainRight + gap}px`);
+  }
+
   async function presentRollResult(result) {
     resetRollBox();
     rollEl.hidden = false;
-    // Recuadro blanco vacío en el centro antes de revelar nada.
-    await pause(220);
+    // Recuadro blanco vacío en el centro.
+    await pause(180);
 
-    // Los números destino se preparan invisibles para medir su posición final.
+    // Los indicadores de Concentración (y dado extra) aparecen inmediatamente
+    // en el recuadro, antes de que los números salgan de los dados.
     rollPlayer.textContent = String(result.playerBaseValue);
     rollEnemy.textContent = String(result.enemyValue);
     rollPlayer.classList.add('is-awaiting');
     rollEnemy.classList.add('is-awaiting');
     rollPlayer.hidden = false;
     rollEnemy.hidden = false;
+    if (result.usedAdvantage && result.playerDice.length > 1) {
+      const mainIdx = result.playerDice.indexOf(result.playerBaseValue);
+      let extraValue = result.playerDice[0];
+      for (let i = 0; i < result.playerDice.length; i++) {
+        if (i !== mainIdx) {
+          extraValue = result.playerDice[i];
+          break;
+        }
+      }
+      rollPlayerSide.classList.add('has-extra');
+      rollExtra.textContent = String(extraValue);
+      rollExtra.hidden = false;
+      rollPlus.hidden = false;
+    }
+    rollModifier.textContent = `+${result.playerBonus}`;
+    rollModifier.hidden = false;
+    layoutRollTokens();
+    await pause(280);
+
+    // Los números destino se preparan invisibles para medir su posición final.
     const anchors = pickDiceAnchors(result);
     const playerTarget = stageCenterOf(rollPlayer);
     const enemyTarget = stageCenterOf(rollEnemy);
@@ -1099,38 +1152,18 @@ function initGame(root) {
     ]);
     rollPlayer.classList.remove('is-awaiting');
     rollEnemy.classList.remove('is-awaiting');
-    await pause(220);
-
-    // Modificadores a la izquierda del número del jugador.
-    // Con dos dados, el número del dado extra tiene el mismo estilo verde y
-    // aparece como sumando a la izquierda: «extra + principal».
-    if (result.usedAdvantage && result.playerDice.length > 1) {
-      const mainIdx = result.playerDice.indexOf(result.playerBaseValue);
-      let extraValue = result.playerDice[0];
-      for (let i = 0; i < result.playerDice.length; i++) {
-        if (i !== mainIdx) {
-          extraValue = result.playerDice[i];
-          break;
-        }
-      }
-      rollPlayerSide.classList.add('has-extra');
-      rollExtra.textContent = `${extraValue} +`;
-      rollExtra.hidden = false;
-      await pause(180);
-    }
-    rollModifier.textContent = `+${result.playerBonus}`;
-    rollModifier.hidden = false;
-    await pause(360);
+    await pause(420);
 
     // La expresión se reduce al total del jugador en la misma posición,
     // sin signo de igual y sin mover el número ya colocado.
     rollExtra.hidden = true;
+    rollPlus.hidden = true;
     rollPlayerSide.classList.remove('has-extra');
-    rollModifier.hidden = true;
     rollPlayer.classList.remove('is-total');
     void rollPlayer.offsetWidth;
     rollPlayer.textContent = String(result.playerValue);
     rollPlayer.classList.add('is-total');
+    layoutRollTokens();
     await pause(650);
 
     // Signo de comparación entre el total del jugador y el dado enemigo.
@@ -1164,6 +1197,8 @@ function initGame(root) {
       text: `${result.crit ? `${i18n.crit} ` : ''}−${result.damage} HP`,
       target: result.target,
     });
+    // La animación de comparación ocurre a la vez que sale el daño del retrato.
+    animateCompareNumbers(result);
     await pause(900);
     rollEl.hidden = true;
   }
