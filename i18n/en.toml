@@ -174,3 +174,120 @@ other = "Five personal projects: three repositories, one video, and a playable g
 
 [courseInProgress]
 other = "Content in progress"
+
+# --- Hero mini-game ---
+[heroGameTitle]
+other = "Mini-game: escape the labyrinth"
+
+[heroGamePlay]
+other = "Play"
+
+[heroGameRestart]
+other = "Restart"
+
+[heroGameTurn]
+other = "Turn"
+
+[heroGameChoose]
+other = "Choose your protagonist"
+
+[heroGameHero]
+other = "Hero"
+
+[heroGameHeroine]
+other = "Heroine"
+
+[heroGameEnemy]
+other = "Enemy"
+
+[heroGameBoss]
+other = "Labyrinth guardian"
+
+[heroGameHintMove]
+other = "Tap a highlighted cell to move"
+
+[heroGameHintAttack]
+other = "Tap an enemy to attack or press Wait"
+
+[heroGameWait]
+other = "Wait"
+
+[heroGameAttack]
+other = "Attack"
+
+[heroGameEncounter]
+other = "Encounter"
+
+[heroGameBossEncounter]
+other = "Final encounter"
+
+[heroGameYourTurn]
+other = "your turn"
+
+[heroGameEnemyTurn]
+other = "guardian's turn"
+
+[heroGameTie]
+other = "Tie, rolling again"
+
+[heroGameRolling]
+other = "Rolling dice…"
+
+[heroGameCrit]
+other = "Critical!"
+
+[heroGameChestDie]
+other = "Chest! Advantage die for your next attack"
+
+[heroGameChestPotion]
+other = "Chest! Potion: +1 HP"
+
+[heroGameAdvantage]
+other = "Advantage: 2d20"
+
+[heroGameVictoryTitle]
+other = "You escaped the labyrinth!"
+
+[heroGameDefeatTitle]
+other = "The labyrinth defeated you"
+
+[heroGameTapStats]
+other = "Tap to see your stats"
+
+[heroGameStatsTitle]
+other = "Stats"
+
+[heroGameStatsTurns]
+other = "Turns taken"
+
+[heroGameStatsItems]
+other = "Items collected"
+
+[heroGameStatsAttacksMade]
+other = "Attacks made"
+
+[heroGameStatsAttacksReceived]
+other = "Attacks received"
+
+[heroGameRetry]
+other = "Try again"
+
+[heroGameFallback]
+other = "Your browser could not load the 3D mini-game. You can try the labyrinth generator in the 3D demo."
+
+[heroGameDemoLink]
+other = "Want to find out how a random labyrinth is generated?"
+
+[heroGameFullscreen]
+other = "Fullscreen"
+[heroGameConcentration]
+other = "Focus"
+
+[heroGameConcentrateTap]
+other = "Tap to focus"
+
+[heroGameConcentrateReady]
+other = "Get ready…"
+
+[heroGameExtraDie]
+other = "Extra die"

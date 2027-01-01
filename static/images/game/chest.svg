@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cofre">
+  <defs>
+    <linearGradient id="cwood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b45309"/>
+      <stop offset="1" stop-color="#7c2d12"/>
+    </linearGradient>
+    <linearGradient id="cgold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="236" fill="#e0f2fe"/>
+  <path d="M120 234 Q256 110 392 234 L392 248 L120 248 Z" fill="url(#cwood)" stroke="url(#cgold)" stroke-width="14"/>
+  <rect x="120" y="248" width="272" height="150" rx="10" fill="url(#cwood)" stroke="url(#cgold)" stroke-width="14"/>
+  <rect x="160" y="210" width="26" height="188" fill="url(#cgold)"/>
+  <rect x="326" y="210" width="26" height="188" fill="url(#cgold)"/>
+  <rect x="232" y="274" width="48" height="58" rx="8" fill="url(#cgold)" stroke="#92400e" stroke-width="6"/>
+  <circle cx="256" cy="300" r="9" fill="#1e293b"/>
+  <path d="M256 306 L256 322" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/>
+  <path d="M148 408 L364 408" stroke="#7c2d12" stroke-width="12" stroke-linecap="round"/>
+  <path d="M256 148 L272 178 L256 204 L240 178 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="5"/>
+</svg>

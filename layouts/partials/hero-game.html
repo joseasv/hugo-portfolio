@@ -1,0 +1,171 @@
+{{- $demoUrl := "demo3d" | relLangURL -}}
+{{- $i18n := dict
+  "turn" (i18n "heroGameTurn")
+  "play" (i18n "heroGamePlay")
+  "restart" (i18n "heroGameRestart")
+  "choose" (i18n "heroGameChoose")
+  "hero" (i18n "heroGameHero")
+  "heroine" (i18n "heroGameHeroine")
+  "enemy" (i18n "heroGameEnemy")
+  "boss" (i18n "heroGameBoss")
+  "hintMove" (i18n "heroGameHintMove")
+  "hintAttack" (i18n "heroGameHintAttack")
+  "wait" (i18n "heroGameWait")
+  "attack" (i18n "heroGameAttack")
+  "encounter" (i18n "heroGameEncounter")
+  "bossEncounter" (i18n "heroGameBossEncounter")
+  "yourTurn" (i18n "heroGameYourTurn")
+  "enemyTurn" (i18n "heroGameEnemyTurn")
+  "tie" (i18n "heroGameTie")
+  "rolling" (i18n "heroGameRolling")
+  "crit" (i18n "heroGameCrit")
+  "chestDie" (i18n "heroGameChestDie")
+  "chestPotion" (i18n "heroGameChestPotion")
+  "advantage" (i18n "heroGameAdvantage")
+  "extraDie" (i18n "heroGameExtraDie")
+  "concentration" (i18n "heroGameConcentration")
+  "concentrateTap" (i18n "heroGameConcentrateTap")
+  "concentrateReady" (i18n "heroGameConcentrateReady")
+  "victoryTitle" (i18n "heroGameVictoryTitle")
+  "defeatTitle" (i18n "heroGameDefeatTitle")
+  "tapStats" (i18n "heroGameTapStats")
+  "statsTitle" (i18n "heroGameStatsTitle")
+  "statsTurns" (i18n "heroGameStatsTurns")
+  "statsItems" (i18n "heroGameStatsItems")
+  "statsAttacksMade" (i18n "heroGameStatsAttacksMade")
+  "statsAttacksReceived" (i18n "heroGameStatsAttacksReceived")
+  "retry" (i18n "heroGameRetry")
+-}}
+<div
+  id="hero-game"
+  class="hero-game"
+  data-size="6"
+  data-art-base="{{ "/images/game/" | relURL }}"
+  data-models-base="{{ "/models/" | relURL }}"
+  data-i18n='{{ $i18n | jsonify }}'
+  aria-label="{{ i18n "heroGameTitle" }}"
+>
+  <div class="hero-game-stage" id="hg-stage">
+    <div class="hg-viewport" id="hg-viewport" aria-hidden="true"></div>
+    <canvas class="hg-concentration" id="hg-concentration" aria-hidden="true"></canvas>
+
+    <p class="hg-fallback" id="hg-fallback" hidden>{{ i18n "heroGameFallback" }}</p>
+
+    <div class="hg-topbar" id="hg-hud" hidden>
+      <div class="hg-hud-group hg-hud-status">
+        <div class="hg-hud-row">
+          <span class="hg-hud-label">{{ i18n "heroGameTurn" }}</span>
+          <span class="hg-turn" id="hg-turn">1</span>
+        </div>
+        <div class="hg-hud-row">
+          <span class="hg-hud-label">HP</span>
+          <span class="hg-hp" id="hg-player-hp"></span>
+        </div>
+      </div>
+      <div class="hg-hud-group">
+        <span class="hg-badge" id="hg-advantage" hidden>
+          <img id="hg-adv-icon" alt="" width="18" height="18" />
+          <span>{{ i18n "heroGameAdvantage" }}</span>
+        </span>
+        <button id="hg-restart" class="hg-btn hg-btn-ghost" type="button">
+          {{ i18n "heroGameRestart" }}
+        </button>
+      </div>
+    </div>
+
+    <p class="hg-hint" id="hg-hint" hidden></p>
+    <button id="hg-action" class="hg-action" type="button" hidden></button>
+
+    <div class="hg-overlay hg-attract" id="hg-attract">
+      <button id="hg-play" class="btn btn-primary hg-play" type="button">
+        {{ i18n "heroGamePlay" }}
+      </button>
+    </div>
+
+    <div class="hg-overlay hg-select" id="hg-select" hidden>
+      <button class="hg-btn hg-select-back" id="hg-select-back" type="button" aria-label="{{ i18n "socialTitle" }}">
+        ←
+      </button>
+      <p class="hg-select-title">{{ i18n "heroGameChoose" }}</p>
+      <div class="hg-select-options">
+        <button class="hg-choice" type="button" data-choice="hero">
+          <img data-art="hero" alt="" width="148" height="148" />
+          <span>{{ i18n "heroGameHero" }}</span>
+        </button>
+        <button class="hg-choice" type="button" data-choice="heroine">
+          <img data-art="heroine" alt="" width="148" height="148" />
+          <span>{{ i18n "heroGameHeroine" }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="hg-encounter" id="hg-encounter" hidden aria-live="polite">
+      <p class="hg-encounter-title" id="hg-encounter-title"></p>
+      <div class="hg-portrait hg-portrait-player" id="hg-portrait-player">
+        <img id="hg-player-portrait" alt="" width="120" height="120" />
+        <div class="hg-portrait-meta">
+          <span class="hg-portrait-name">{{ i18n "heroGameYou" }}</span>
+          <span class="hg-pips" id="hg-player-pips"></span>
+        </div>
+      </div>
+      <div class="hg-portrait hg-portrait-enemy" id="hg-portrait-enemy">
+        <img id="hg-enemy-portrait" alt="" width="120" height="120" />
+        <div class="hg-portrait-meta">
+          <span class="hg-portrait-name" id="hg-enemy-name"></span>
+          <span class="hg-pips" id="hg-enemy-pips"></span>
+        </div>
+      </div>
+      <div class="hg-roll" id="hg-roll" hidden>
+        <div class="hg-roll-line">
+          <span class="hg-roll-side hg-roll-side--player" id="hg-roll-player-side">
+            <span class="hg-roll-modifiers" id="hg-roll-modifiers">
+              <span class="hg-roll-extra" id="hg-roll-extra" hidden></span>
+              <span class="hg-roll-modifier" id="hg-roll-modifier" hidden></span>
+            </span>
+            <span class="hg-roll-value hg-roll-value--player" id="hg-roll-player" hidden></span>
+          </span>
+          <span class="hg-roll-side hg-roll-side--enemy">
+            <span class="hg-roll-value hg-roll-value--enemy" id="hg-roll-enemy" hidden></span>
+          </span>
+          <span class="hg-roll-compare" id="hg-roll-compare" hidden></span>
+        </div>
+        <span class="hg-roll-note" id="hg-roll-note" role="status" hidden></span>
+      </div>
+      <button id="hg-encounter-action" class="btn btn-primary hg-encounter-action" type="button" hidden></button>
+    </div>
+
+    <div class="hg-countdown" id="hg-countdown" hidden aria-hidden="true"></div>
+    <p class="hg-concentration-hint" id="hg-concentration-hint" role="status" hidden>
+      <span id="hg-concentration-text"></span>
+      <span class="hg-concentration-bonus" id="hg-concentration-bonus" aria-hidden="true"></span>
+    </p>
+
+    <div class="hg-overlay hg-result" id="hg-result" hidden>
+      <button class="hg-result-reveal" id="hg-result-reveal" type="button">
+        <img id="hg-result-portrait" alt="" width="150" height="150" />
+        <span class="hg-result-title" id="hg-result-title"></span>
+        <span class="hg-result-tap">{{ i18n "heroGameTapStats" }}</span>
+      </button>
+      <div class="hg-result-stats" id="hg-result-stats" hidden>
+        <h3 class="hg-result-stats-title">{{ i18n "heroGameStatsTitle" }}</h3>
+        <dl class="hg-stats-list">
+          <div><dt>{{ i18n "heroGameStatsTurns" }}</dt><dd id="hg-stat-turns">0</dd></div>
+          <div><dt>{{ i18n "heroGameStatsItems" }}</dt><dd id="hg-stat-items">0</dd></div>
+          <div><dt>{{ i18n "heroGameStatsAttacksMade" }}</dt><dd id="hg-stat-made">0</dd></div>
+          <div><dt>{{ i18n "heroGameStatsAttacksReceived" }}</dt><dd id="hg-stat-received">0</dd></div>
+        </dl>
+        <button id="hg-retry" class="btn btn-primary" type="button">{{ i18n "heroGameRetry" }}</button>
+      </div>
+    </div>
+
+    <button id="hg-fs" class="hg-btn hg-fs-btn hg-fs-toggle" type="button" aria-label="{{ i18n "heroGameFullscreen" }}">
+      ⤢
+    </button>
+    <div class="hg-toast" id="hg-toast" role="status" aria-live="polite" hidden></div>
+    <div class="hg-debug" id="hg-debug" hidden></div>
+  </div>
+
+  <a class="hero-game-demo" href="{{ $demoUrl }}">
+    {{ i18n "heroGameDemoLink" }} <span aria-hidden="true">↗</span>
+  </a>
+</div>

@@ -8,7 +8,8 @@
     "dev": "hugo server -D",
     "build": "hugo --gc --minify",
     "format": "prettier --write \"assets/js/**/*.js\" \"scripts/**/*.mjs\"",
-    "format:check": "prettier --check \"assets/js/**/*.js\" \"scripts/**/*.mjs\""
+    "format:check": "prettier --check \"assets/js/**/*.js\" \"scripts/**/*.mjs\"",
+    "test": "node --test tests/"
   },
   "dependencies": {
     "gsap": "^3.15.1",

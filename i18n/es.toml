@@ -174,3 +174,120 @@ other = "Cinco proyectos personales: tres repositorios, un video y un juego juga
 
 [courseInProgress]
 other = "Contenido en preparación"
+
+# --- Minijuego del hero ---
+[heroGameTitle]
+other = "Minijuego: escapa del laberinto"
+
+[heroGamePlay]
+other = "Jugar"
+
+[heroGameRestart]
+other = "Reiniciar"
+
+[heroGameTurn]
+other = "Turno"
+
+[heroGameChoose]
+other = "Elige tu protagonista"
+
+[heroGameHero]
+other = "Héroe"
+
+[heroGameHeroine]
+other = "Heroína"
+
+[heroGameEnemy]
+other = "Enemigo"
+
+[heroGameBoss]
+other = "Guardián del laberinto"
+
+[heroGameHintMove]
+other = "Toca una celda resaltada para moverte"
+
+[heroGameHintAttack]
+other = "Toca un enemigo para atacar o pulsa Esperar"
+
+[heroGameWait]
+other = "Esperar"
+
+[heroGameAttack]
+other = "Atacar"
+
+[heroGameEncounter]
+other = "Encuentro"
+
+[heroGameBossEncounter]
+other = "Encuentro final"
+
+[heroGameYourTurn]
+other = "tu turno"
+
+[heroGameEnemyTurn]
+other = "turno del guardián"
+
+[heroGameTie]
+other = "Empate, se relanza"
+
+[heroGameRolling]
+other = "Lanzando dados…"
+
+[heroGameCrit]
+other = "¡Crítico!"
+
+[heroGameChestDie]
+other = "¡Cofre! Dado de ventaja para tu próximo ataque"
+
+[heroGameChestPotion]
+other = "¡Cofre! Poción: +1 HP"
+
+[heroGameAdvantage]
+other = "Ventaja: 2d20"
+
+[heroGameVictoryTitle]
+other = "¡Saliste del laberinto!"
+
+[heroGameDefeatTitle]
+other = "El laberinto te venció"
+
+[heroGameTapStats]
+other = "Toca para ver tus estadísticas"
+
+[heroGameStatsTitle]
+other = "Estadísticas"
+
+[heroGameStatsTurns]
+other = "Turnos tomados"
+
+[heroGameStatsItems]
+other = "Objetos recogidos"
+
+[heroGameStatsAttacksMade]
+other = "Ataques realizados"
+
+[heroGameStatsAttacksReceived]
+other = "Ataques recibidos"
+
+[heroGameRetry]
+other = "Volver a intentar"
+
+[heroGameFallback]
+other = "Tu navegador no pudo cargar el minijuego 3D. Puedes probar el generador de laberintos en la demo 3D."
+
+[heroGameDemoLink]
+other = "¿Quieres averiguar cómo se genera un laberinto aleatorio?"
+
+[heroGameFullscreen]
+other = "Pantalla completa"
+[heroGameConcentration]
+other = "Concentración"
+
+[heroGameConcentrateTap]
+other = "Toca para concentrarte"
+
+[heroGameConcentrateReady]
+other = "Prepárate…"
+
+[heroGameExtraDie]
+other = "Dado extra"

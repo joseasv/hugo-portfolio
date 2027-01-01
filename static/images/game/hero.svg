@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Héroe">
+  <defs>
+    <linearGradient id="hbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dbeafe"/>
+      <stop offset="1" stop-color="#93c5fd"/>
+    </linearGradient>
+    <linearGradient id="hbody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0ea5e9"/>
+      <stop offset="1" stop-color="#075985"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="236" fill="url(#hbg)"/>
+  <path d="M256 96 L338 150 L338 272 L256 316 L174 272 L174 150 Z" fill="#0f172a"/>
+  <path d="M256 118 L318 160 L318 262 L256 298 L194 262 L194 160 Z" fill="url(#hbody)"/>
+  <path d="M256 118 L318 160 L318 206 L256 178 L194 206 L194 160 Z" fill="#38bdf8"/>
+  <path d="M256 178 L274 214 L256 250 L238 214 Z" fill="#0f172a" opacity=".85"/>
+  <path d="M96 430 Q256 330 416 430 L416 464 L96 464 Z" fill="#0f172a"/>
+  <path d="M148 430 Q256 358 364 430 L364 450 L148 450 Z" fill="#0369a1"/>
+  <path d="M256 328 L286 392 L256 420 L226 392 Z" fill="#e0f2fe"/>
+  <path d="M366 150 L382 122 L398 150 L382 178 Z" fill="#fbbf24" stroke="#92400e" stroke-width="6"/>
+</svg>

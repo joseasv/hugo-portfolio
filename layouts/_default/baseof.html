@@ -11,6 +11,10 @@
   {{- end }}
   {{- $css := resources.Get "css/main.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+  {{- if .IsHome }}
+    {{- $gameCss := resources.Get "css/game.css" | minify | fingerprint }}
+    <link rel="stylesheet" href="{{ $gameCss.RelPermalink }}" integrity="{{ $gameCss.Data.Integrity }}">
+  {{- end }}
   {{ partial "schema.html" . }}
 </head>
 <body class="{{ if .IsHome }}is-one-page{{ else if eq .Section "demo3d" }}is-explorer-page{{ else }}is-content-page{{ end }}">
@@ -25,6 +29,10 @@
   {{- if eq .Section "demo3d" }}
     {{- $bundle := resources.Get "js/main.js" | js.Build (dict "minify" true "target" "es2022") | fingerprint }}
     <script type="module" src="{{ $bundle.RelPermalink }}" integrity="{{ $bundle.Data.Integrity }}"></script>
+  {{- else if .IsHome }}
+    {{- $gameBundle := resources.Get "js/game/hero-game.js" | js.Build (dict "minify" true "target" "es2022" "format" "esm") | fingerprint }}
+    <link rel="modulepreload" href="{{ $gameBundle.RelPermalink }}" integrity="{{ $gameBundle.Data.Integrity }}">
+    <script type="module" src="{{ $gameBundle.RelPermalink }}" integrity="{{ $gameBundle.Data.Integrity }}"></script>
   {{- end }}
 </body>
 </html>

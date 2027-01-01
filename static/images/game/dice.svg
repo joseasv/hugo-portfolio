@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Dado">
+  <defs>
+    <linearGradient id="dbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ecfdf5"/>
+      <stop offset="1" stop-color="#a7f3d0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="236" fill="url(#dbg)"/>
+  <path d="M256 74 L410 164 L410 348 L256 438 L102 348 L102 164 Z" fill="#16a34a" stroke="#14532d" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M256 74 L410 164 L256 254 L102 164 Z" fill="#4ade80" stroke="#14532d" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M256 254 L410 164 L410 348 L256 438 Z" fill="#15803d" stroke="#14532d" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M256 254 L102 164 L102 348 L256 438 Z" fill="#22c55e" stroke="#14532d" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M256 124 L300 168 L256 212 L212 168 Z" fill="#f0fdf4"/>
+  <text x="256" y="190" font-family="system-ui, sans-serif" font-size="52" font-weight="800" text-anchor="middle" fill="#14532d">20</text>
+  <path d="M180 270 L204 296 L180 322 L156 296 Z" fill="#f0fdf4"/>
+  <path d="M332 270 L356 296 L332 322 L308 296 Z" fill="#f0fdf4"/>
+  <path d="M256 334 L282 364 L256 394 L230 364 Z" fill="#f0fdf4"/>
+</svg>

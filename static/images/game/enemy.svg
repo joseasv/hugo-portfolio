@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Enemigo">
+  <defs>
+    <linearGradient id="ebg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fee2e2"/>
+      <stop offset="1" stop-color="#fca5a5"/>
+    </linearGradient>
+    <linearGradient id="eskull" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/>
+      <stop offset="1" stop-color="#cbd5e1"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="236" fill="url(#ebg)"/>
+  <path d="M176 176 L132 96 L214 140 Z" fill="#7f1d1d"/>
+  <path d="M336 176 L380 96 L298 140 Z" fill="#7f1d1d"/>
+  <path d="M256 128 Q346 128 356 236 Q360 300 316 336 L316 384 L196 384 L196 336 Q152 300 156 236 Q166 128 256 128 Z" fill="url(#eskull)" stroke="#475569" stroke-width="8"/>
+  <path d="M196 232 Q222 204 248 232 Q226 250 200 246 Z" fill="#b91c1c"/>
+  <path d="M316 232 Q290 204 264 232 Q286 250 312 246 Z" fill="#b91c1c"/>
+  <path d="M244 280 L256 268 L268 280 L256 298 Z" fill="#334155"/>
+  <path d="M206 330 L206 374 M234 330 L234 374 M262 330 L262 374 M290 330 L290 374 M314 330 L314 374" stroke="#475569" stroke-width="8"/>
+  <path d="M120 444 Q256 366 392 444 L392 470 L120 470 Z" fill="#7f1d1d"/>
+  <path d="M176 430 Q256 386 336 430 L336 458 L176 458 Z" fill="#b91c1c"/>
+</svg>

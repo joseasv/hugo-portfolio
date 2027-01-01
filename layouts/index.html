@@ -10,7 +10,8 @@
 <main id="main" class="one-page">
   <!-- Inicio / Hero -->
   <section id="inicio" class="hero-section page-section">
-    <div class="one-page-inner hero-copy">
+    <div class="one-page-inner hero-layout">
+      <div class="hero-copy">
       <h1>{{ .Params.heroTitle | default .Site.Params.author }}</h1>
       <p class="hero-role">{{ .Params.heroRole | default .Site.Params.roleSecondary }}</p>
 
@@ -50,6 +51,8 @@
     {{- end }}
   </div>
       </div>
+      </div>
+      {{ partial "hero-game.html" . }}
     </div>
   </section>
 

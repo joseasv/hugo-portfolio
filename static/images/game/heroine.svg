@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Heroína">
+  <defs>
+    <linearGradient id="mbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fef3c7"/>
+      <stop offset="1" stop-color="#fcd34d"/>
+    </linearGradient>
+    <linearGradient id="mcloak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#4c1d95"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="236" fill="url(#mbg)"/>
+  <path d="M256 84 Q356 128 350 264 Q346 336 256 360 Q166 336 162 264 Q156 128 256 84 Z" fill="url(#mcloak)"/>
+  <path d="M256 108 Q326 146 320 252 Q300 206 256 198 Q212 206 192 252 Q186 146 256 108 Z" fill="#8b5cf6"/>
+  <circle cx="256" cy="222" r="58" fill="#fde68a"/>
+  <path d="M198 214 Q210 156 256 152 Q302 156 314 214 Q290 184 256 184 Q222 184 198 214 Z" fill="#f59e0b"/>
+  <circle cx="234" cy="224" r="7" fill="#1e1b4b"/>
+  <circle cx="278" cy="224" r="7" fill="#1e1b4b"/>
+  <path d="M242 248 Q256 258 270 248" fill="none" stroke="#b45309" stroke-width="6" stroke-linecap="round"/>
+  <path d="M100 432 Q256 344 412 432 L412 466 L100 466 Z" fill="#1e1b4b"/>
+  <path d="M184 420 Q256 372 328 420 L328 448 L184 448 Z" fill="#6d28d9"/>
+  <path d="M256 330 L274 368 L256 400 L238 368 Z" fill="#fde68a"/>
+  <path d="M378 122 L392 90 L406 122 L392 148 Z" fill="#fbbf24" stroke="#92400e" stroke-width="6"/>
+  <circle cx="126" cy="144" r="14" fill="#fde68a"/>
+  <circle cx="396" cy="196" r="10" fill="#fde68a"/>
+</svg>

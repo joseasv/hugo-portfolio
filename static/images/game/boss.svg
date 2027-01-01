@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Guardián del laberinto">
+  <defs>
+    <linearGradient id="bbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fecaca"/>
+      <stop offset="1" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="barmor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#450a0a"/>
+      <stop offset="1" stop-color="#7f1d1d"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="236" fill="url(#bbg)"/>
+  <path d="M180 144 L140 54 L214 108 Z" fill="#1c1917" stroke="#f59e0b" stroke-width="6"/>
+  <path d="M332 144 L372 54 L298 108 Z" fill="#1c1917" stroke="#f59e0b" stroke-width="6"/>
+  <path d="M256 104 L286 140 L262 152 L256 128 L250 152 L226 140 Z" fill="#fbbf24" stroke="#92400e" stroke-width="5"/>
+  <path d="M256 148 L356 190 L340 318 L256 366 L172 318 L156 190 Z" fill="url(#barmor)" stroke="#f59e0b" stroke-width="8"/>
+  <path d="M196 222 L238 238 L232 260 L194 248 Z" fill="#f97316"/>
+  <path d="M316 222 L274 238 L280 260 L318 248 Z" fill="#f97316"/>
+  <path d="M232 306 L256 322 L280 306 L268 340 L244 340 Z" fill="#0f172a" stroke="#f59e0b" stroke-width="4"/>
+  <path d="M74 452 Q256 342 438 452 L438 478 L74 478 Z" fill="#1c1917"/>
+  <path d="M132 440 Q256 372 380 440 L380 462 L132 462 Z" fill="#991b1b" stroke="#f59e0b" stroke-width="5"/>
+  <path d="M256 366 L276 404 L256 434 L236 404 Z" fill="#fbbf24"/>
+</svg>

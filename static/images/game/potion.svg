@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Poción">
+  <defs>
+    <linearGradient id="pbg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dcfce7"/>
+      <stop offset="1" stop-color="#86efac"/>
+    </linearGradient>
+    <linearGradient id="pliq" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#15803d"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="236" fill="url(#pbg)"/>
+  <rect x="218" y="80" width="76" height="34" rx="10" fill="#a16207" stroke="#713f12" stroke-width="6"/>
+  <rect x="228" y="112" width="56" height="70" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="8"/>
+  <path d="M228 180 Q150 236 150 320 Q150 424 256 424 Q362 424 362 320 Q362 236 284 180 Z" fill="#f8fafc" stroke="#475569" stroke-width="10"/>
+  <path d="M172 306 Q256 282 340 306 Q344 406 256 410 Q168 406 172 306 Z" fill="url(#pliq)"/>
+  <circle cx="218" cy="338" r="14" fill="#bbf7d0" opacity=".7"/>
+  <circle cx="294" cy="366" r="9" fill="#bbf7d0" opacity=".7"/>
+  <path d="M196 260 Q214 236 232 224" stroke="#ffffff" stroke-width="10" stroke-linecap="round" fill="none" opacity=".8"/>
+  <path d="M256 206 L270 232 L256 254 L242 232 Z" fill="#fef08a" opacity=".9"/>
+</svg>
